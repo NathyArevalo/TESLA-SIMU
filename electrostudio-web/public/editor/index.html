@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElectroStudio CAD • Instalaciones Eléctricas de Campo, 2D/3D, Presupuestos e Ingeniería NEC</title>
+    <meta name="description" content="Diseño de instalaciones eléctricas NEC, balanceo de cargas, cómputo de materiales y presupuestos.">
+  <script type="module" crossorigin src="/editor/assets/index-CyiwXjk_.js"></script>
+  <link rel="stylesheet" crossorigin href="/editor/assets/index-5ox01fSW.css">
+</head>
+<body class="h-screen w-screen flex flex-col bg-[#0f172a] text-slate-100 overflow-hidden">
+
+    <!-- Notificación Flotante Toast -->
+    <div id="toast-msg" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900/95 text-white px-4 py-2.5 rounded-xl shadow-2xl border border-blue-500/60 text-xs font-bold flex items-center gap-2.5 transition-all backdrop-blur-md">
+        <span id="toast-icon" class="text-base">⚡</span>
+        <span id="toast-text">Listo</span>
+    </div>
+
+    <!-- ==================================================================================== -->
+    <!-- BARRA SUPERIOR: PROYECTO, GUARDAR Y MENÚ DE HERRAMIENTAS + LOS 5 PASOS DEL TRABAJO   -->
+    <!-- ==================================================================================== -->
+    <header class="bg-[#0b1120] border-b border-slate-800 shrink-0 z-30">
+        <div class="px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+            <!-- Marca + proyecto abierto -->
+            <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-600 to-emerald-500 flex items-center justify-center text-white font-black text-base shadow-lg shadow-blue-500/20 border border-white/10 shrink-0">⚡</div>
+                <h1 class="text-sm font-black tracking-tight text-white uppercase whitespace-nowrap">ElectroStudio <span class="text-blue-400">CAD</span></h1>
+
+                <div class="flex items-center gap-1.5 bg-slate-950/90 px-2 py-1 rounded-xl border border-slate-700">
+                    <span class="text-sm">📁</span>
+                    <select id="project-quick-select" data-change="switchWorkedProject" title="Cambiar de proyecto" class="bg-slate-900 text-white font-bold text-xs px-2 py-1 rounded-lg border border-slate-700 cursor-pointer focus:outline-none focus:border-blue-500 max-w-[200px] sm:max-w-[260px] truncate">
+                        <!-- Opciones pobladas dinámicamente por JS -->
+                    </select>
+                    <button data-action="openProjectsManagerModal" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold transition flex items-center gap-1 whitespace-nowrap" title="Ver todos los proyectos, crear uno nuevo o duplicar">
+                        <span>Proyectos</span>
+                        <span id="header-projects-count-badge" class="px-1.5 rounded-full bg-blue-500/30 text-[10px] text-blue-100 mono font-bold">10</span>
+                    </button>
+                </div>
+                <span id="plan-dimensions-badge" class="text-[11px] mono px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30 font-bold whitespace-nowrap" title="Medidas del plano y altura de losa">16.0m × 9.0m • H: 2.80m</span>
+            </div>
+
+            <!-- Guardar / abrir + menú de herramientas -->
+            <div class="flex items-center gap-1.5">
+                <span id="es-save-status" class="text-[10px] text-slate-400 mono whitespace-nowrap hidden lg:inline">—</span>
+                <button data-action="saveProjectNow" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition" title="Guardar el trabajo de este proyecto (también se guarda solo cada pocos segundos)">💾 Guardar</button>
+                <button data-action="exportProjectFile" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition" title="Descargar el proyecto como archivo .json (para respaldo o para pasarlo a otra PC)">📤 <span class="hidden md:inline">Exportar</span></button>
+                <button data-action="openFilePicker" data-arg="es-import-input" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition" title="Abrir un proyecto .json exportado">📥 <span class="hidden md:inline">Abrir</span></button>
+                <input type="file" id="es-import-input" accept=".json,application/json" class="hidden" data-change="importProjectFile">
+
+                <details id="tools-menu" class="relative">
+                    <summary class="list-none cursor-pointer select-none px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1" title="Copiloto IA y pantalla">
+                        <span>🧰</span><span class="hidden md:inline">Herramientas</span><span class="text-[10px] text-slate-400">▾</span>
+                    </summary>
+                    <div class="absolute right-0 mt-1.5 w-72 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-2 space-y-1 z-50">
+                        <button data-action="openGeminiSettingsModal" id="header-gemini-status-btn" class="w-full px-2.5 py-2 rounded-lg hover:bg-slate-800 text-left text-xs text-slate-200 flex items-center gap-2 transition">
+                            <span class="text-base">🤖</span>
+                            <span class="flex-1"><b class="block">Copiloto IA (Gemini)</b><span class="text-[10px] text-slate-400">Clave y modelo para leer planos</span></span>
+                            <span id="header-gemini-model-badge" class="text-[10px] px-1.5 rounded bg-purple-900/80 text-purple-200 border border-purple-400/40 font-mono">3.8-Flash</span>
+                        </button>
+                        <button data-action="toggleBrowserFullscreen" class="w-full px-2.5 py-2 rounded-lg hover:bg-slate-800 text-left text-xs text-slate-200 flex items-center gap-2 transition">
+                            <span class="text-base">🖥️</span>
+                            <span class="flex-1"><b class="block">Pantalla completa</b><span class="text-[10px] text-slate-400">Igual que la tecla F11</span></span>
+                        </button>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <!-- Los 5 pasos del trabajo: cada paso muestra solo sus herramientas -->
+        <nav id="step-nav" class="px-3 pb-2 grid grid-cols-5 gap-1.5" aria-label="Pasos del trabajo">
+            <button data-action="goToStep" data-arg="1" id="step-btn-1" title="Subir el plano, calibrar la escala y las alturas"><span class="step-num">1</span><span class="step-txt">Plano</span></button>
+            <button data-action="goToStep" data-arg="2" id="step-btn-2" title="Colocar luces, tomas, apagadores, equipos de 240 V y el tablero"><span class="step-num">2</span><span class="step-txt">Elementos</span></button>
+            <button data-action="goToStep" data-arg="3" id="step-btn-3" title="Cajas de registro, tubería y conductores"><span class="step-num">3</span><span class="step-txt">Cajas y tubería</span></button>
+            <button data-action="goToStep" data-arg="4" id="step-btn-4" title="Balanceo del tablero, unifilar y maqueta 3D"><span class="step-num">4</span><span class="step-txt">Revisar</span></button>
+            <button data-action="goToStep" data-arg="5" id="step-btn-5" title="Materiales, cotización y documentos para la obra"><span class="step-num">5</span><span class="step-txt">Entregar</span></button>
+        </nav>
+    </header>
+
+    <!-- ==================================================================================== -->
+    <!-- CUERPO PRINCIPAL DE 3 COLUMNAS ESTILO CAD / AUTOMATION STUDIO                        -->
+    <!-- ==================================================================================== -->
+    <div class="flex-1 grid grid-cols-12 overflow-hidden">
+
+        <!-- ================================================================================ -->
+        <!-- COLUMNA IZQUIERDA (3 cols): FLUJO GUIADO DEL ELECTRICISTA (PASO 1 → PASO 5)      -->
+        <!-- ================================================================================ -->
+        <aside id="left-sidebar" class="col-span-3 bg-[#0f172a] border-r border-slate-800 flex flex-col h-full overflow-hidden select-none transition-all duration-300">
+            
+            <!-- Contenido de los 5 Pasos -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-2.5 space-y-2.5">
+
+                <!-- ====================================================================== -->
+                <!-- PASO 1: PLANO BASE (AUTOCAD/CROQUIS), ESCALA 2 CLICS, ALTURAS Y MARGEN -->
+                <!-- ====================================================================== -->
+                <div id="lib-panel-arq" class="space-y-2.5">
+                    <div class="bg-gradient-to-br from-indigo-950/70 to-slate-900 border border-indigo-500/40 rounded-xl p-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300">1. Plano y escala</span>
+                            <div class="flex items-center gap-1">
+                                <button data-action="triggerPasteImageFromClipboard" class="text-[10px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-0.5 rounded transition shadow flex items-center gap-1" title="Pegar plano del portapapeles (Ctrl+V)">
+                                    <span>📋</span><span>Pegar</span>
+                                </button>
+                                <button data-action="openBlueprintScannerModal" class="text-[10px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white px-2 py-0.5 rounded transition" title="Subir archivo de plano o abrir diálogo completo">
+                                    📷 Subir
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 text-[11px] text-slate-300">
+                            <span class="text-emerald-400 font-bold">✔</span>
+                            <span id="loaded-plan-name" class="truncate font-semibold">Casa 7×13m</span>
+                        </div>
+
+                        <!-- Zona limpia de Pegado / Arrastre -->
+                        <div data-action="triggerPasteImageFromClipboard" class="border-2 border-dashed border-cyan-500/40 hover:border-cyan-400 bg-cyan-950/20 hover:bg-cyan-950/40 p-2 rounded-xl text-center cursor-pointer transition group">
+                            <div class="text-[11px] font-extrabold text-cyan-300 group-hover:text-cyan-200 flex items-center justify-center gap-1.5">
+                                <span>📋</span><span>Pegar Plano (Ctrl + V)</span>
+                            </div>
+                            <div class="text-[9px] text-slate-400 mt-0.5">Se carga como fondo limpio sin borrar tu trabajo</div>
+                        </div>
+
+                        <!-- Calibración de Escala Real con 2 Clics sobre Cota -->
+                        <button data-action="setTool" data-arg="calibrate" id="tool-btn-calibrate" class="w-full p-2 rounded-xl border border-cyan-500/40 bg-cyan-950/30 hover:bg-cyan-900/40 text-left transition flex items-center justify-between text-cyan-200">
+                            <div class="flex items-center gap-2">
+                                <span class="text-base">📏</span>
+                                <div>
+                                    <div class="text-[11px] font-black">Calibrar Escala (2 Clics en Cota)</div>
+                                    <div id="cal-2pt-status" class="text-[9px] text-slate-400">Haz clic de esquina A a esquina B e ingresa metros reales</div>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-mono font-bold text-cyan-400">A→B</span>
+                        </button>
+
+                        <!-- Barra inline de confirmación de distancia 2 clics (oculta hasta completar 2 clics) -->
+                        <div id="cal-2pt-bar" class="hidden bg-slate-950/95 border border-cyan-500/60 rounded-xl p-2 space-y-1.5">
+                            <div class="text-[10px] font-bold text-cyan-300 flex justify-between">
+                                <span>Distancia medida actual:</span>
+                                <span id="cal-2pt-measured" class="mono text-white">0.00m</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" id="cal-2pt-real-m" step="0.05" min="0.2" placeholder="Metros reales (ej. 7.00)" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs mono text-white focus:border-cyan-400 focus:outline-none">
+                                <button data-action="confirmTwoPointCalibration" class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-black">Aplicar</button>
+                                <button data-action="cancelTwoPointCalibration" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold">✕</button>
+                            </div>
+                        </div>
+
+                        <!-- Opacidad -->
+                        <div class="pt-0.5">
+                            <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                                <span>Opacidad del Plano Base</span>
+                                <span id="bg-opacity-label" class="mono text-blue-300 font-bold">75%</span>
+                            </div>
+                            <input type="range" id="bg-opacity-slider" min="0" max="100" value="75" data-input="updateBgOpacity" class="w-full accent-blue-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg">
+                        </div>
+                    </div>
+
+                    <!-- Medidas Reales, Alturas de Bajantes y Margen de Error/Desperdicio -->
+                    <div class="bg-[#1e293b]/70 border border-slate-700/80 rounded-xl p-2.5 space-y-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-300 block">Medidas, alturas y sistema</span>
+                        <label class="block text-[11px]">
+                            <span class="text-slate-400 block mb-0.5">Sistema eléctrico (acometida)</span>
+                            <select id="system-voltage-select" data-change="changeSystemVoltage" class="w-full bg-slate-900 text-white text-xs font-bold px-2 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:border-blue-500">
+                                <option value="120-1">120 V monofásico</option>
+                                <option value="120/240-2" selected>120/240 V (residencial S.E.P.)</option>
+                                <option value="120/208-3">120/208 V trifásico (Y)</option>
+                                <option value="240/120-3">240/120 V trifásico (Δ)</option>
+                                <option value="480/277-3">480/277 V industrial</option>
+                            </select>
+                        </label>
+                        <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+                            <label class="block">
+                                <span class="text-slate-400 block mb-0.5">Ancho X (m)</span>
+                                <input type="number" id="quick-plan-width" step="0.1" min="2" value="7.00" data-change="applyInlinePlanMetrics" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 mono text-white font-bold">
+                            </label>
+                            <label class="block">
+                                <span class="text-slate-400 block mb-0.5">Largo Y (m)</span>
+                                <input type="number" id="quick-plan-height" step="0.1" min="2" value="13.00" data-change="applyInlinePlanMetrics" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 mono text-white font-bold">
+                            </label>
+                            <label class="block">
+                                <span class="text-slate-400 block mb-0.5">Altura Losa/Pared (m)</span>
+                                <input type="number" id="quick-wall-height" step="0.05" min="2.0" value="2.80" data-change="applyInlinePlanMetrics" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 mono text-white font-bold">
+                            </label>
+                            <label class="block">
+                                <span class="text-amber-300 font-bold block mb-0.5">Margen Error / Cola (%)</span>
+                                <input type="number" id="quick-wire-margin" step="1" min="0" max="50" value="15" data-input="setWireMarginPct" class="w-full bg-slate-900 border border-amber-500/50 rounded-lg px-2 py-1 mono text-amber-300 font-black">
+                            </label>
+                            <label class="block">
+                                <span class="text-slate-400 block mb-0.5">H Apagador (m)</span>
+                                <input type="number" id="quick-switch-height" step="0.05" min="0.5" value="1.20" data-change="applyInlinePlanMetrics" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 mono text-white">
+                            </label>
+                            <label class="block">
+                                <span class="text-slate-400 block mb-0.5">H Toma (m)</span>
+                                <input type="number" id="quick-outlet-height" step="0.05" min="0.15" value="0.40" data-change="applyInlinePlanMetrics" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 mono text-white">
+                            </label>
+                        </div>
+
+                        <!-- Copiloto IA Opcional (No borra ni sobreescribe símbolos) -->
+                        <button data-action="assistBlueprintDimensionsWithGemini" id="btn-ai-assist-dimensions" class="w-full py-1.5 px-2.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/40 text-purple-200 text-[10px] font-bold flex items-center justify-center gap-1.5 transition" title="Pide a Gemini leer las cotas y nombres de cuartos del plano cargado sin borrar ni sobrescribir tu dibujo">
+                            <span>🤖</span><span>Copiloto IA: Leer Cotas y Cuartos (Sin borrar)</span>
+                        </button>
+                    </div>
+
+                    <!-- Planos de Ejemplo Rápidos + Siguiente Paso -->
+                    <div class="bg-[#1e293b]/50 border border-slate-800 rounded-xl p-2 space-y-1.5">
+                        <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400 block">Planos de Referencia</span>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button data-action="esLoadPresetFromButton" data-arg="casa7x13" id="btn-preset-casa7x13" class="px-2 py-1 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 font-bold text-[10px] border border-purple-500/40 truncate">
+                                ✨ Casa 7×13m
+                            </button>
+                            <button data-action="esLoadPresetFromButton" data-arg="res16x9" id="btn-preset-res16x9" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[10px] border border-slate-700 truncate">
+                                🏡 Residencia 16×9m
+                            </button>
+                        </div>
+                    </div>
+
+                    <button data-action="goToStep" data-arg="2" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-black flex items-center justify-center gap-1.5 shadow-lg transition">
+                        <span>Siguiente: 2. Elementos</span><span>→</span>
+                    </button>
+                </div>
+
+                <!-- ====================================================================== -->
+                <!-- PASO 2: COLOCAR S.E.P. Y SIMBOLOGÍA ELÉCTRICA SOBRE EL PLANO           -->
+                <!-- ====================================================================== -->
+                <div id="lib-panel-cargas" class="hidden space-y-2.5">
+                    <div class="bg-[#1e293b]/70 border border-slate-700/80 rounded-xl p-2.5 space-y-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-400 block">2. Colocar elementos en el plano</span>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button data-action="setTool" data-arg="select" id="tool-btn-select" class="p-2 rounded-xl border text-left transition flex items-center gap-2 bg-blue-600/25 border-blue-400 text-white shadow">
+                                <span class="text-base">🖐️</span>
+                                <div>
+                                    <div class="text-xs font-bold">Seleccionar</div>
+                                    <div class="text-[10px] text-slate-300">Mover o ver datos</div>
+                                </div>
+                            </button>
+                            <button data-action="setTool" data-arg="panel" id="tool-btn-panel" class="p-2 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2 text-slate-200">
+                                <span class="text-base">🛡️</span>
+                                <div>
+                                    <div class="text-xs font-bold">Tablero</div>
+                                    <div class="text-[10px] text-slate-400">Clic donde va</div>
+                                </div>
+                            </button>
+                            <button data-action="setTool" data-arg="switch_loop" id="tool-btn-switch_loop" class="p-2 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2 text-slate-200">
+                                <span class="text-base">〰️</span>
+                                <div>
+                                    <div class="text-xs font-bold">Unir apagador</div>
+                                    <div class="text-[10px] text-slate-400">Apagador → luz</div>
+                                </div>
+                            </button>
+                            <button data-action="setTool" data-arg="eraser" id="tool-btn-eraser" class="p-2 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-rose-950/60 hover:border-rose-500/50 text-left transition flex items-center gap-2 text-slate-200">
+                                <span class="text-base">🗑️</span>
+                                <div>
+                                    <div class="text-xs font-bold">Borrar</div>
+                                    <div class="text-[10px] text-slate-400">Clic en el elemento</div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Catálogo: grupos con íconos grandes, buscador y fichas para colocar con un clic -->
+                    <div class="bg-[#1e293b]/70 border border-slate-700/80 rounded-xl p-2.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Catálogo</span>
+                            <button data-action="openCustomMaterialModal" class="px-2 py-0.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white text-[10px] font-bold transition" title="Agregar un equipo que no está en la lista">+ Equipo nuevo</button>
+                        </div>
+                        <div class="grid grid-cols-5 gap-1">
+                            <button data-action="filterCatalogCategory" data-arg="lighting" id="cat-filter-lighting"><span class="text-lg leading-none">💡</span><span>Luces</span></button>
+                            <button data-action="filterCatalogCategory" data-arg="outlet" id="cat-filter-outlet"><span class="text-lg leading-none">🔌</span><span>Tomas</span></button>
+                            <button data-action="filterCatalogCategory" data-arg="switch" id="cat-filter-switch"><span class="text-lg leading-none">🔲</span><span>Apagad.</span></button>
+                            <button data-action="filterCatalogCategory" data-arg="power" id="cat-filter-power"><span class="text-lg leading-none">⚡</span><span>240 V</span></button>
+                            <button data-action="filterCatalogCategory" data-arg="box" id="cat-filter-box"><span class="text-lg leading-none">📦</span><span>Cajas</span></button>
+                        </div>
+                        <input type="search" id="catalog-search" data-input="searchCatalog" placeholder="🔎 Buscar: GFCI, secadora, ventilador…" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none">
+                        <p id="catalog-hint" class="text-[10px] text-slate-400 leading-snug">Elige un elemento y haz clic en el plano para colocarlo. Puedes poner varios seguidos; para terminar, elige 🖐️ Seleccionar.</p>
+                        <div id="full-catalog-list" class="grid grid-cols-2 gap-1.5"></div>
+                    </div>
+
+                    <!-- Dibujo arquitectónico opcional colapsable -->
+                    <details class="bg-slate-950/60 border border-slate-800 rounded-xl p-2">
+                        <summary class="text-[11px] font-bold text-slate-400 cursor-pointer select-none">🧱 Dibujar cuartos, paredes, puertas (opcional)</summary>
+                        <div class="grid grid-cols-2 gap-1 mt-1.5">
+                            <button data-action="setTool" data-arg="room" id="tool-btn-room" class="p-1.5 rounded-lg border border-slate-700 bg-slate-900 text-[10px] font-bold text-slate-200 flex items-center gap-1">⬛ Cuarto</button>
+                            <button data-action="setTool" data-arg="wall" id="tool-btn-wall" class="p-1.5 rounded-lg border border-slate-700 bg-slate-900 text-[10px] font-bold text-slate-200 flex items-center gap-1">🧱 Pared</button>
+                            <button data-action="setTool" data-arg="door" id="tool-btn-door" class="p-1.5 rounded-lg border border-slate-700 bg-slate-900 text-[10px] font-bold text-slate-200 flex items-center gap-1">🚪 Puerta</button>
+                            <button data-action="setTool" data-arg="window" id="tool-btn-window" class="p-1.5 rounded-lg border border-slate-700 bg-slate-900 text-[10px] font-bold text-slate-200 flex items-center gap-1">🪟 Ventana</button>
+                        </div>
+                    </details>
+
+                    <button data-action="goToStep" data-arg="3" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-black flex items-center justify-center gap-1.5 shadow-lg transition">
+                        <span>Siguiente: 3. Cajas y tubería</span><span>→</span>
+                    </button>
+                </div>
+
+                <!-- ====================================================================== -->
+                <!-- PASO 3: DUCTOS / TUBERÍAS Y CAJAS DE REGISTRO (MANUAL + SUGERENCIA)    -->
+                <!-- ====================================================================== -->
+                <div id="lib-panel-nodos" class="hidden space-y-2.5">
+                    <div class="bg-[#1e293b]/80 border border-amber-500/40 rounded-xl p-2.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">3. Cajas de registro y tubería</span>
+                            <span id="nodes-count-badge" class="text-[10px] mono bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold">8 Nodos</span>
+                        </div>
+
+                        <!-- Herramientas Manuales de Tubería y Cajas -->
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button data-action="setTool" data-arg="conduit" id="tool-btn-conduit" class="p-2 rounded-xl border border-emerald-500/40 bg-emerald-950/30 hover:bg-emerald-900/40 text-left transition flex items-center gap-1.5 text-emerald-200">
+                                <span class="text-sm">〰️</span>
+                                <div>
+                                    <div class="text-xs font-black">Trazar tubería</div>
+                                    <div class="text-[8px] text-slate-400">Clic A → Clic B</div>
+                                </div>
+                            </button>
+                            <button data-action="setTool" data-arg="junction" id="tool-btn-junction" class="p-2 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-1.5 text-slate-200">
+                                <span class="text-sm">🟡</span>
+                                <div>
+                                    <div class="text-xs font-bold">+ Caja de registro</div>
+                                    <div class="text-[8px] text-slate-400">Nodo en losa</div>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Botón Estrella: Sugerir Ruta Lógica basada en los Símbolos puestos por el usuario -->
+                        <button data-action="suggestConduitRoutingForPlacedSymbols" id="btn-suggest-conduits" class="w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white text-[11px] font-black flex items-center justify-center gap-1.5 shadow-lg transition">
+                            <span>🪄</span><span>Sugerir cajas y tubería automáticamente</span>
+                        </button>
+
+                        <button data-action="openCurrentJunctionBoxModal" class="w-full py-1.5 px-2.5 rounded-lg bg-fuchsia-600/20 hover:bg-fuchsia-600/35 border border-fuchsia-500/40 text-fuchsia-200 text-[10px] font-bold flex items-center justify-center gap-1.5 transition">
+                            <span>🔗</span><span>Ver Nudos, Capuchones y Agujeros de Caja</span>
+                        </button>
+                        <button data-action="printBoxWorkSheets" class="w-full py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-200 text-[10px] font-bold flex items-center justify-center gap-1.5 transition" title="Por cada caja: tuberías, conductores, empalmes y tamaño de caja (NEC 314.16)">
+                            <span>🧰</span><span>Hoja de obra por caja (imprimir)</span>
+                        </button>
+                    </div>
+
+                    <div id="junction-nodes-list" class="space-y-2"></div>
+
+                    <!-- Criterios configurables de conductores, tierra física y dado Main (El Salvador / NEC) -->
+                    <div id="lib-section-criteria" class="bg-[#1e293b]/80 border border-cyan-500/40 rounded-xl p-2.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">⚙️ Criterios de obra (El Salvador / NEC)</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1 text-[10px]">
+                            <button type="button" data-action="applyInstallPreset" data-arg="sv_std" class="px-2 py-1 rounded-lg bg-cyan-950/70 hover:bg-cyan-900/80 border border-cyan-500/40 text-cyan-200 font-bold text-left truncate" title="Troncal #10, bajadas #12/#14, tierra #12 en tomas y sin dado Main">🇸🇻 Estándar SV</button>
+                            <button type="button" data-action="applyInstallPreset" data-arg="sv_liviano" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-left truncate" title="Troncal #12 en luces/tomas, tierra #12 y sin dado Main">🏡 Liviano #12</button>
+                            <button type="button" data-action="applyInstallPreset" data-arg="con_main" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-200 font-bold text-left truncate" title="Para casas grandes: activa dado térmico Main y troncal #10">🏛️ Con Dado Main</button>
+                            <button type="button" data-action="applyInstallPreset" data-arg="nec_strict" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-emerald-200 font-bold text-left truncate" title="NEC 250.122(B) y 404.9(B): tierra en todo + dado Main">📘 NEC Estricto</button>
+                        </div>
+                        <div class="space-y-1.5 text-[10px]">
+                            <label class="block">
+                                <span class="text-slate-400 block mb-0.5">Conductor de tierra física (GND)</span>
+                                <select id="criteria-ground-mode" data-change="setInstallRuleField" data-rule="groundMode" class="w-full bg-slate-900 text-emerald-300 font-bold px-2 py-1 rounded-lg border border-slate-700">
+                                    <option value="sv_12">#12 AWG en tomas 120V; #10+ en ≥30A (El Salvador)</option>
+                                    <option value="nec_upsize">Subir igual a troncal #10 (NEC 250.122B)</option>
+                                    <option value="all_12">Tierra #12 en toda la red (#10+ en 30 A o más)</option>
+                                    <option value="all_10">Troncales en #10 AWG y bajadas en #12</option>
+                                </select>
+                            </label>
+                            <div class="grid grid-cols-3 gap-1">
+                                <label class="block">
+                                    <span class="text-slate-400 block mb-0.5">Troncal cajas</span>
+                                    <select id="criteria-trunk-awg" data-change="setInstallRuleField" data-rule="trunkMinAwg" class="w-full bg-slate-900 text-white font-bold px-1.5 py-1 rounded-lg border border-slate-700 mono">
+                                        <option value="10">#10 mín.</option>
+                                        <option value="12">#12 mín.</option>
+                                        <option value="nec">NEC puro</option>
+                                    </select>
+                                </label>
+                                <label class="block">
+                                    <span class="text-slate-400 block mb-0.5">Bajada tomas</span>
+                                    <select id="criteria-outlet-awg" data-change="setInstallRuleField" data-rule="outletDropAwg" class="w-full bg-slate-900 text-white font-bold px-1.5 py-1 rounded-lg border border-slate-700 mono">
+                                        <option value="12">#12 AWG</option>
+                                        <option value="10">#10 AWG</option>
+                                        <option value="nec">NEC puro</option>
+                                    </select>
+                                </label>
+                                <label class="block">
+                                    <span class="text-slate-400 block mb-0.5">Bajada luces</span>
+                                    <select id="criteria-light-awg" data-change="setInstallRuleField" data-rule="lightingDropAwg" class="w-full bg-slate-900 text-white font-bold px-1.5 py-1 rounded-lg border border-slate-700 mono">
+                                        <option value="14">#14 AWG</option>
+                                        <option value="12">#12 AWG</option>
+                                        <option value="nec">NEC puro</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-slate-300">
+                                <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="criteria-gnd-lighting" data-change="setInstallRuleField" data-rule="groundToLighting" class="rounded accent-emerald-500"><span>Tierra a luces</span></label>
+                                <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="criteria-gnd-switches" data-change="setInstallRuleField" data-rule="groundToSwitches" class="rounded accent-emerald-500"><span>Tierra a apag.</span></label>
+                                <label class="flex items-center gap-1 cursor-pointer text-amber-200 font-bold"><input type="checkbox" id="chk-criteria-has-main" data-change="toggleHasMainBreaker" class="rounded accent-amber-500"><span>Instalar Dado Main</span></label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Conductores por tramo (antes "Paso 4: Hilos y Rayitas") -->
+                    <div id="lib-section-wires" class="bg-[#1e293b]/80 border border-emerald-500/40 rounded-xl p-2.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">//// Conductores por tramo</span>
+                            <span id="step4-conduits-count" class="text-[10px] mono bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold">0 Tramos</span>
+                        </div>
+                        <p class="text-[10px] text-slate-300 leading-relaxed">
+                            Cada tubería muestra sus <b>rayitas (/)</b> en el plano: diagonal larga = fase, retorno o viajero; diagonal corta = neutro; punto = tierra. Haz clic en un tramo para cambiar sus hilos.
+                        </p>
+                        <div class="grid grid-cols-5 gap-1 text-[9px] text-center font-bold bg-slate-950/70 p-1.5 rounded-lg border border-slate-800">
+                            <div class="text-rose-400">╱ Fase</div>
+                            <div class="text-sky-400">╱ Retorno</div>
+                            <div class="text-amber-300">╱ Viajero</div>
+                            <div class="text-slate-200">╲ Neutro</div>
+                            <div class="text-emerald-400">● Tierra</div>
+                        </div>
+                        <button data-action="toggleLayer" data-arg="ticks" id="step4-ticks-toggle-btn" class="w-full py-1.5 px-2 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-200 border border-emerald-500/40 text-[10px] font-bold transition">
+                            👁️ Mostrar / ocultar rayitas en el plano
+                        </button>
+                        <div id="conduit-segments-list" class="space-y-1.5"></div>
+                    </div>
+
+                    <button data-action="goToStep" data-arg="4" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-black flex items-center justify-center gap-1.5 shadow-lg transition">
+                        <span>Siguiente: 4. Revisar</span><span>→</span>
+                    </button>
+                </div>
+
+                <!-- ====================================================================== -->
+                <!-- PASO 4: REVISAR (BALANCEO, UNIFILAR, MAQUETA 3D)                       -->
+                <!-- ====================================================================== -->
+                <div id="lib-panel-revisar" class="hidden space-y-2.5">
+                    <div class="bg-[#1e293b]/70 border border-slate-700/80 rounded-xl p-2.5 space-y-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 block">4. Revisar antes de entregar</span>
+                        <p class="text-[11px] text-slate-300 leading-snug">Elige qué revisar; se abre en el centro.</p>
+                        <div class="space-y-1.5">
+                            <button data-action="switchViewportMode" data-arg="balanceo" class="review-btn w-full p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2.5 text-slate-200">
+                                <span class="text-xl">⚖️</span>
+                                <div><div class="text-xs font-black">Balanceo del tablero</div><div class="text-[10px] text-slate-400">Fases A/B, breakers y alimentador</div></div>
+                            </button>
+                            <button data-action="switchViewportMode" data-arg="tablero" class="review-btn w-full p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2.5 text-slate-200">
+                                <span class="text-xl">🛡️</span>
+                                <div><div class="text-xs font-black">Caja térmica (Vista real)</div><div class="text-[10px] text-slate-400">Dados térmicos etiquetados, barras y Main</div></div>
+                            </button>
+                            <button data-action="switchViewportMode" data-arg="unifilar" class="review-btn w-full p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2.5 text-slate-200">
+                                <span class="text-xl">⚡</span>
+                                <div><div class="text-xs font-black">Diagrama unifilar</div><div class="text-[10px] text-slate-400">Tablero y circuitos en una línea</div></div>
+                            </button>
+                            <button data-action="switchViewportMode" data-arg="3d" class="review-btn w-full p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2.5 text-slate-200">
+                                <span class="text-xl">🧊</span>
+                                <div><div class="text-xs font-black">Maqueta 3D</div><div class="text-[10px] text-slate-400">Cajas en losa, tubería y bajadas</div></div>
+                            </button>
+                            <button data-action="switchViewportMode" data-arg="2d" class="review-btn w-full p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2.5 text-slate-200">
+                                <span class="text-xl">📐</span>
+                                <div><div class="text-xs font-black">Plano</div><div class="text-[10px] text-slate-400">Volver a ver el plano completo</div></div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button data-action="goToStep" data-arg="5" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-black flex items-center justify-center gap-1.5 shadow-lg transition">
+                        <span>Siguiente: 5. Entregar</span><span>→</span>
+                    </button>
+                </div>
+
+                <!-- ====================================================================== -->
+                <!-- PASO 5: ENTREGAR (MATERIALES, COTIZACIÓN Y DOCUMENTOS DE OBRA)         -->
+                <!-- ====================================================================== -->
+                <div id="lib-panel-prot" class="hidden space-y-2.5">
+                    <div class="bg-gradient-to-br from-emerald-950/60 to-slate-900 border border-emerald-500/40 rounded-xl p-2.5 space-y-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 block">5. Resumen del proyecto</span>
+                        <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+                            <div class="bg-slate-950/70 rounded-lg p-1.5 border border-slate-800">
+                                <span class="text-slate-400 block">Salidas / circuitos</span>
+                                <span id="step5-summary-pts" class="mono font-black text-white text-xs">0 pts</span>
+                            </div>
+                            <div class="bg-slate-950/70 rounded-lg p-1.5 border border-slate-800">
+                                <span class="text-slate-400 block">Tubería</span>
+                                <span id="step5-summary-pipe" class="mono font-black text-amber-300 text-xs">0.0 m</span>
+                            </div>
+                            <div class="bg-slate-950/70 rounded-lg p-1.5 border border-slate-800">
+                                <span class="text-slate-400 block">Cable (+<span id="step5-summary-margin">15%</span>)</span>
+                                <span id="step5-summary-wire" class="mono font-black text-sky-300 text-xs">0.0 m</span>
+                            </div>
+                            <div class="bg-slate-950/70 rounded-lg p-1.5 border border-slate-800">
+                                <span class="text-slate-400 block">Materiales</span>
+                                <span id="step5-summary-budget" class="mono font-black text-emerald-400 text-xs">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#1e293b]/70 border border-slate-700/80 rounded-xl p-2.5 space-y-1.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300 block">Para el cliente</span>
+                        <button data-action="printClientQuote" id="btn-quick-client-quote" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-black flex items-center justify-center gap-1.5 shadow-lg transition">
+                            <span>🧾</span><span>Cotización al cliente (PDF)</span>
+                        </button>
+                        <p class="text-[10px] text-slate-400 leading-snug">Tus datos, mano de obra e IVA se ajustan en el panel de presupuesto del centro.</p>
+                    </div>
+
+                    <div class="bg-[#1e293b]/70 border border-slate-700/80 rounded-xl p-2.5 space-y-1.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 block">Para la obra</span>
+                        <button data-action="printBoxWorkSheets" class="deliver-btn w-full p-2 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2.5 text-slate-200" title="Tuberías, conductores y empalmes de cada caja (NEC 314.16)">
+                            <span class="text-lg">🧰</span><div><div class="text-xs font-black">Hoja de obra por caja</div><div class="text-[10px] text-slate-400">Qué llega, qué se empalma, qué caja usar</div></div>
+                        </button>
+                        <button data-action="printCircuitDirectory" class="deliver-btn w-full p-2 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2.5 text-slate-200" title="Para la puerta del tablero (NEC 408.4)">
+                            <span class="text-lg">🏷️</span><div><div class="text-xs font-black">Directorio del tablero</div><div class="text-[10px] text-slate-400">Para pegar en la puerta</div></div>
+                        </button>
+                        <button data-action="printPanelBoardVisual" class="deliver-btn w-full p-2 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2.5 text-slate-200" title="Dibujo realista y etiquetado de la caja térmica y sus dados">
+                            <span class="text-lg">🛡️</span><div><div class="text-xs font-black">Esquema de caja térmica</div><div class="text-[10px] text-slate-400">Dados térmicos etiquetados y barras</div></div>
+                        </button>
+                        <button data-action="printBOMReport" class="deliver-btn w-full p-2 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2.5 text-slate-200">
+                            <span class="text-lg">🛒</span><div><div class="text-xs font-black">Lista de materiales</div><div class="text-[10px] text-slate-400">Para comprar en Freund o Vidrí</div></div>
+                        </button>
+                        <button data-action="printBalanceoReport" class="deliver-btn w-full p-2 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2.5 text-slate-200">
+                            <span class="text-lg">⚖️</span><div><div class="text-xs font-black">Cuadro de balanceo</div><div class="text-[10px] text-slate-400">Para el expediente o la distribuidora</div></div>
+                        </button>
+                        <button data-action="downloadUnifilarSVG" class="deliver-btn w-full p-2 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-left transition flex items-center gap-2.5 text-slate-200">
+                            <span class="text-lg">⚡</span><div><div class="text-xs font-black">Diagrama unifilar (.SVG)</div><div class="text-[10px] text-slate-400">Para abrir en AutoCAD o imprimir</div></div>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- ================================================================================ -->
+        <!-- ÁREA CENTRAL (6 cols): LIENZO DINÁMICO 2D HMI / 3D BIM / UNIFILAR / BALANCEO     -->
+        <!-- ================================================================================ -->
+        <main id="main-viewport" class="col-span-6 bg-[#070b14] flex flex-col h-full relative overflow-hidden transition-all duration-300">
+
+            <!-- Barra Superior del Visor -->
+            <div class="bg-[#0b1120]/95 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+                <div id="view-tabs" class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <button data-action="switchViewportMode" data-arg="2d" id="vp-btn-2d" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition bg-blue-600 text-white shadow">
+                        📐 Plano
+                    </button>
+                    <button data-action="switchViewportMode" data-arg="3d" id="vp-btn-3d" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-400 hover:text-white">
+                        🧊 Maqueta 3D
+                    </button>
+                    <button data-action="switchViewportMode" data-arg="balanceo" id="vp-btn-balanceo" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-400 hover:text-white">
+                        ⚖️ Balanceo
+                    </button>
+                    <button data-action="switchViewportMode" data-arg="tablero" id="vp-btn-tablero" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-400 hover:text-white">
+                        🛡️ Caja térmica
+                    </button>
+                    <button data-action="switchViewportMode" data-arg="unifilar" id="vp-btn-unifilar" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-400 hover:text-white">
+                        ⚡ Unifilar
+                    </button>
+                    <button data-action="switchViewportMode" data-arg="bom" id="vp-btn-bom" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-400 hover:text-white">
+                        📋 Materiales y presupuesto
+                    </button>
+                </div>
+
+                <!-- Filtros Visuales Contextuales (Solo visibles en Planta 2D / Maqueta 3D) -->
+                <div class="flex items-center gap-1.5">
+                    <div id="canvas-2d-tools" class="flex items-center gap-1.5 flex-wrap">
+                        <!-- Control Rápido de Calco del Plano Original -->
+                        <div class="flex items-center gap-1.5 bg-slate-900/90 px-2 py-1 rounded-lg border border-slate-700 text-[10px]">
+                            <span class="text-slate-300 font-bold hidden sm:inline">🖼️ Calco:</span>
+                            <input type="range" id="slider-blueprint-opacity" min="0" max="100" value="75" data-input="setBlueprintOpacity" class="w-14 sm:w-20 accent-blue-500 cursor-pointer" title="Opacidad del plano original de fondo">
+                            <span id="lbl-bg-opacity" class="mono font-bold text-sky-400 w-6 text-right">75%</span>
+                            <button data-action="toggleBlueprintUnderlay" id="btn-toggle-underlay" class="px-1.5 py-0.5 rounded bg-blue-600/30 text-blue-300 border border-blue-500/50 font-bold text-[9px] hover:bg-blue-600/50">
+                                👁️ Visible
+                            </button>
+                        </div>
+
+                        <button data-action="toggleLayer" data-arg="conduits" id="layer-btn-conduits" class="px-2 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold" title="Mostrar/Ocultar Tubería y Cajas de Registro">
+                            🟡 Ductos
+                        </button>
+                        <button data-action="toggleLayer" data-arg="ticks" id="layer-btn-ticks" class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold" title="Mostrar/Ocultar Rayitas Normativas de Conductores (////) por Tubería">
+                            /// Rayitas
+                        </button>
+                        <button data-action="toggleLayer" data-arg="switches" id="layer-btn-switches" class="px-2 py-1 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 text-[10px] font-bold" title="Mostrar/Ocultar Líneas de Control de Interruptores S / S3">
+                            〰️ Lazos S/S3
+                        </button>
+                        <button data-action="zoomCanvas" data-arg="1.15" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700" title="Acercar Zoom">➕</button>
+                        <button data-action="zoomCanvas" data-arg="0.85" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700" title="Alejar Zoom">➖</button>
+                        <button data-action="resetCanvasView" class="px-2 py-1 rounded bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 border border-blue-500/40 text-[10px] font-bold flex items-center gap-1 transition" title="Centrar y Ajustar Plano al Lienzo Completo">
+                            <span>🎯</span>
+                            <span class="hidden md:inline">Centrar</span>
+                        </button>
+                        <div class="h-4 w-[1px] bg-slate-700 mx-0.5"></div>
+                    </div>
+
+                    <!-- Botón Principal para Maximizar / Restaurar Lienzo -->
+                    <button data-action="toggleMaximizeCanvas" id="btn-maximize-canvas" class="px-3 py-1 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-black flex items-center gap-1.5 shadow-lg shadow-indigo-600/30 border border-indigo-400/40 transition active:scale-95" title="Maximizar Área de Trabajo (Ocultar paneles laterales - Tecla M o Esc)">
+                        <span id="maximize-icon">⛶</span>
+                        <span id="maximize-text">Maximizar</span>
+                    </button>
+
+                    <!-- Botón Pantalla Completa Navegador -->
+                    <button data-action="toggleBrowserFullscreen" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold border border-slate-700 hidden sm:inline-flex" title="Pantalla Completa Navegador (F11)">
+                        🖥️
+                    </button>
+                </div>
+            </div>
+
+            <!-- Botón Flotante para Colapsar/Expandir Panel Izquierdo -->
+            <button data-action="toggleLeftSidebar" id="btn-toggle-left-sidebar" class="absolute left-2 top-14 z-30 w-7 h-7 rounded-lg bg-slate-900/90 hover:bg-blue-600 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center text-xs font-bold shadow-lg transition backdrop-blur-sm" title="Ocultar / Mostrar Biblioteca Izquierda">
+                ◀
+            </button>
+
+            <!-- Botón Flotante para Colapsar/Expandir Inspector Derecho -->
+            <button data-action="toggleRightInspector" id="btn-toggle-right-inspector" class="absolute right-2 top-14 z-30 w-7 h-7 rounded-lg bg-slate-900/90 hover:bg-blue-600 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center text-xs font-bold shadow-lg transition backdrop-blur-sm" title="Ocultar / Mostrar Inspector Derecho">
+                ▶
+            </button>
+
+            <!-- Banner Flotante Informativo en Modo Maximizado -->
+            <div id="maximized-floating-banner" class="hidden absolute top-12 left-1/2 -translate-x-1/2 z-30 bg-slate-950/95 border border-indigo-500/50 rounded-2xl px-4 py-1.5 flex items-center gap-3 shadow-2xl backdrop-blur-md">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span class="text-xs font-black text-white">Plano Maximizado (Pantalla Completa)</span>
+                <span class="text-[10px] text-slate-400 mono hidden sm:inline">Presiona [M] o [Esc] para restaurar</span>
+                <button data-action="toggleMaximizeCanvas" class="px-2.5 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-black transition shadow">
+                    🗗 Restaurar
+                </button>
+            </div>
+
+            <!-- Barra de Estado Contextual -->
+            <div class="bg-slate-900/90 border-b border-slate-800/80 pl-11 pr-11 py-1.5 flex items-center justify-between text-[11px] z-20">
+                <div class="flex items-center gap-2 truncate">
+                    <span id="sim-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                    <span id="canvas-helper-text" class="text-slate-200 font-medium truncate">
+                        Sigue los pasos de arriba: Plano → Elementos → Cajas y tubería → Revisar → Entregar.
+                    </span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                    <span id="cursor-coords-badge" class="mono text-blue-400 font-bold text-[10px] shrink-0">X: 0.00m | Y: 0.00m</span>
+                </div>
+            </div>
+
+            <!-- ============================================================================ -->
+            <!-- VISTA 1: LIENZO 2D HMI & ARQUITECTURA CON CALCO DE PLANO Y CAJAS DE REGISTRO -->
+            <!-- ============================================================================ -->
+            <div id="viewport-2d" class="flex-1 relative overflow-hidden">
+                <canvas id="hmi-2d-canvas" class="w-full h-full block cursor-crosshair">
+                </canvas>
+
+                <!-- Leyenda Compacta de Simbología y Rayitas del Plano -->
+                <div class="absolute bottom-2 left-2.5 pointer-events-none flex items-center text-[10px]">
+                    <div class="bg-slate-950/90 backdrop-blur-md border border-slate-700/80 px-2.5 py-1 rounded-xl text-slate-300 pointer-events-auto flex flex-wrap items-center gap-2.5 shadow-lg">
+                        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-amber-400 text-slate-950 font-black flex items-center justify-center text-[8px]">J</span> Caja Registro</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-yellow-300 inline-block"></span> Luminaria</span>
+                        <span class="flex items-center gap-1"><span class="text-sky-400 font-mono font-bold">S/S3</span> Apagador</span>
+                        <span class="flex items-center gap-1"><span class="text-orange-400 font-mono font-bold">GFCI</span> Toma GFCI</span>
+                        <span class="flex items-center gap-1"><span class="text-rose-400 font-mono font-bold">240V</span> Fuerza</span>
+                        <span class="flex items-center gap-1"><span class="text-emerald-400 font-mono font-black">////</span> Rayitas Hilos</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================================ -->
+            <!-- VISTA 2: ESCENA 3D BIM INTERACTIVA (THREE.JS CON NODOS EN LOSA Y BAJANTES)   -->
+            <!-- ============================================================================ -->
+            <div id="viewport-3d" class="hidden flex-1 relative overflow-hidden">
+                <div id="three-canvas-container" class="w-full h-full"></div>
+                <div class="absolute bottom-3 left-3 bg-slate-900/90 border border-slate-700 px-3 py-1.5 rounded-xl text-[11px] text-slate-300 pointer-events-none">
+                    🖱️ <b>Arrastrar equipo/caja:</b> Mover en 3D | <b>Arrastrar fondo (o Shift):</b> Orbitar | <b>Clic en tubería:</b> Ver cables | <b>Doble clic en caja:</b> Nudos y capuchones
+                </div>
+            </div>
+
+            <!-- ============================================================================ -->
+            <!-- VISTA NUEVA: CAJA TÉRMICA REALISTA Y ETIQUETADA (CON / SIN DADO MAIN)         -->
+            <!-- ============================================================================ -->
+            <div id="viewport-tablero" class="hidden flex-1 bg-[#070b14] p-4 overflow-y-auto custom-scroll space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2.5 bg-slate-900 p-3.5 rounded-2xl border border-slate-800 shadow-lg">
+                    <div>
+                        <div class="flex items-center flex-wrap gap-2">
+                            <h3 class="text-sm font-black text-white uppercase tracking-tight">🛡️ Caja Térmica Realista y Etiquetada (Centro de Carga)</h3>
+                            <span id="tablero-spaces-badge" class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/40 text-[10px] font-bold mono">0 / 12 espacios</span>
+                            <span id="tablero-main-summary" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/40 text-[10px] font-bold">Sin Dado Main (Zapatas Directas)</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-0.5">
+                            Haz clic sobre la palanca de cualquier <b>dado térmico</b> para accionar <b>ON / OFF</b>, o en su etiqueta para inspeccionar calibres. Acometida: <span id="tablero-feeder-summary" class="mono text-emerald-300 font-bold">#8 AWG</span>.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Selector de modelo de caja térmica -->
+                        <div class="flex items-center gap-1.5 bg-slate-950 px-2 py-1 rounded-xl border border-slate-700 text-[11px]">
+                            <span class="text-slate-400 font-bold">Caja:</span>
+                            <select id="tablero-panel-select" data-change="selectPanelModelFromTablero" class="bg-slate-900 text-white font-bold px-1.5 py-0.5 rounded border border-slate-700 cursor-pointer">
+                                <option value="TLM412C">4 Esp. (TLM412C • 125A)</option>
+                                <option value="TLM812C">8 Esp. (TLM812C • 125A)</option>
+                                <option value="TLM1212C" selected>12 Esp. (TLM1212C • 125A)</option>
+                                <option value="TLM1612C">16 Esp. (TLM1612C • 125A)</option>
+                                <option value="SQD20">20 Esp. (SQD20 • 150A)</option>
+                                <option value="IND24">24 Esp. (IND24 • 200A)</option>
+                                <option value="IND30">30 Esp. (IND30 • 225A)</option>
+                            </select>
+                        </div>
+
+                        <!-- Opcional: Instalar Dado Térmico Main -->
+                        <label class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-xl border border-amber-500/40 text-[11px] font-bold text-amber-200 cursor-pointer" title="En casi todas las casas de El Salvador se usa sin dado Main (zapatas directas); actívalo para casas grandes o mayor carga">
+                            <input type="checkbox" id="chk-tablero-has-main" data-change="toggleHasMainBreaker" class="rounded accent-amber-500">
+                            <span>Dado Térmico Main</span>
+                        </label>
+                        <div id="tablero-main-amps-wrap" class="hidden flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-xl border border-amber-500/40 text-[11px]">
+                            <span class="text-amber-300 font-bold">Main:</span>
+                            <select id="tablero-main-amps-select" data-change="setMainBreakerAmps" class="bg-slate-900 text-white font-bold px-1.5 py-0.5 rounded border border-slate-700 mono cursor-pointer">
+                                <option value="auto">Auto NEC</option>
+                                <option value="40">40 A</option>
+                                <option value="50">50 A</option>
+                                <option value="60">60 A</option>
+                                <option value="70">70 A</option>
+                                <option value="80">80 A</option>
+                                <option value="100">100 A</option>
+                                <option value="125">125 A</option>
+                                <option value="150">150 A</option>
+                                <option value="200">200 A</option>
+                                <option value="225">225 A</option>
+                            </select>
+                        </div>
+
+                        <!-- Alternador de vista: Frente con Etiquetas vs Interior Cableado -->
+                        <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                            <button type="button" id="btn-tablero-mode-cover" data-action="setPanelVisualMode" data-arg="cover" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-600 text-white shadow transition">
+                                🚪 Frente y etiquetas
+                            </button>
+                            <button type="button" id="btn-tablero-mode-interior" data-action="setPanelVisualMode" data-arg="interior" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800 transition">
+                                🔧 Interior y cables
+                            </button>
+                        </div>
+
+                        <button type="button" data-action="printPanelBoardVisual" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition shadow">
+                            🖨️ Imprimir Caja Térmica
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cuerpo principal: Dibujo realista a escala + Panel lateral de inspección y criterios -->
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+                    <div class="xl:col-span-8 bg-[#050811] border border-slate-800 rounded-2xl p-3 overflow-x-auto shadow-inner">
+                        <div id="realistic-panel-svg-wrap" class="min-w-[680px]"></div>
+                    </div>
+
+                    <div class="xl:col-span-4 space-y-3">
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-400 block">🔍 Dado Térmico Seleccionado</span>
+                            <div id="tablero-selected-breaker-card" class="space-y-2"></div>
+                        </div>
+
+                        <div class="bg-slate-900 border border-cyan-500/30 rounded-2xl p-3.5 space-y-2.5 text-xs">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300 block">🇸🇻 Criterio Rápido de Conductores y Tierra</span>
+                            <label class="block">
+                                <span class="text-slate-400 text-[11px] block mb-1">Tierra física en la instalación:</span>
+                                <select id="tablero-ground-mode" data-change="setInstallRuleField" data-rule="groundMode" class="w-full bg-slate-950 text-emerald-300 font-bold px-2.5 py-1.5 rounded-xl border border-slate-700 text-[11px]">
+                                    <option value="sv_12">#12 AWG en tomas 120V; #10+ en ≥30A (El Salvador)</option>
+                                    <option value="nec_upsize">Subir tierra con troncal #10 (NEC 250.122B)</option>
+                                    <option value="all_12">Tierra #12 en toda la red (#10+ en 30 A o más)</option>
+                                    <option value="all_10">Troncal en #10 AWG y bajadas en #12</option>
+                                </select>
+                            </label>
+                            <label class="block">
+                                <span class="text-slate-400 text-[11px] block mb-1">Calibre troncal (Tablero → Cajas):</span>
+                                <select id="tablero-trunk-awg" data-change="setInstallRuleField" data-rule="trunkMinAwg" class="w-full bg-slate-950 text-white font-bold px-2.5 py-1.5 rounded-xl border border-slate-700 text-[11px] mono">
+                                    <option value="10">#10 AWG mínimo (Estándar SV)</option>
+                                    <option value="12">#12 AWG mínimo (Residencial liviano)</option>
+                                    <option value="nec">Según cálculo NEC (#14 luces / #12 tomas)</option>
+                                </select>
+                            </label>
+                            <div class="grid grid-cols-2 gap-1.5 pt-1 text-[10px]">
+                                <button type="button" data-action="printCircuitDirectory" class="py-1.5 px-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black transition">🏷️ Directorio puerta</button>
+                                <button type="button" data-action="switchViewportMode" data-arg="balanceo" class="py-1.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-slate-700 transition">⚖️ Ir a Balanceo</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================================ -->
+            <!-- VISTA 3: DIAGRAMA UNIFILAR INTERACTIVO SCADA                                 -->
+            <!-- ============================================================================ -->
+            <div id="viewport-unifilar" class="hidden flex-1 bg-[#050811] p-4 overflow-auto custom-scroll flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-white uppercase tracking-wide flex items-center gap-2">
+                            <span>⚡</span> Diagrama Unifilar del Tablero Principal (S.E.P.)
+                        </h3>
+                        <p class="text-[11px] text-slate-400">
+                            Generado automáticamente a partir de los circuitos del plano. Haz clic en cualquier breaker para abrir/cerrar esa rama.
+                        </p>
+                    </div>
+                    <button data-action="downloadUnifilarSVG" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition shadow">
+                        📥 Exportar Unifilar (.SVG)
+                    </button>
+                </div>
+
+                <div class="flex-1 bg-[#090d16] border border-slate-800 rounded-xl p-3 overflow-x-auto custom-scroll flex items-center justify-center">
+                    <svg id="interactive-unifilar-svg" class="w-full min-w-[920px] h-[440px]" viewBox="0 0 1000 440" xmlns="http://www.w3.org/2000/svg"></svg>
+                </div>
+            </div>
+
+            <!-- ============================================================================ -->
+            <!-- VISTA 4: CUADRO OFICIAL DE BALANCEO DE CARGAS Y TABLERO S.E.P.               -->
+            <!-- ============================================================================ -->
+            <div id="viewport-balanceo" class="hidden flex-1 bg-[#0b1120] p-4 overflow-y-auto custom-scroll space-y-4">
+                <!-- Barra Superior de Parámetros del Cuadro Oficial -->
+                <div class="flex flex-wrap items-center justify-between gap-2.5 bg-slate-900 p-3.5 rounded-2xl border border-slate-800 shadow-lg">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-sm font-black text-white uppercase tracking-tight">⚖️ Cuadro Oficial de Balanceo de Cargas</h3>
+                            <span id="balanceo-panel-badge" class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/40 text-[10px] font-bold mono">GE TLM1212C • 12 Esp.</span>
+                        </div>
+                        <p id="balanceo-system-subtitle" class="text-[11px] text-slate-400 mt-0.5">Sistema 120/240V Bifásico (Split-Phase Centroamérica)</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Selector de Tablero Físico -->
+                        <div class="flex items-center gap-1.5 bg-slate-950 px-2 py-1 rounded-xl border border-slate-700 text-[11px]">
+                            <span class="text-slate-400 font-bold">Tablero:</span>
+                            <select id="balanceo-panel-select" data-change="onBalanceoParamChange" class="bg-slate-900 text-white font-bold px-1.5 py-0.5 rounded border border-slate-700 focus:outline-none cursor-pointer">
+                                <option value="TLM412C">GE / ABB TLM412C (4 Esp • 125A)</option>
+                                <option value="TLM812C">GE / ABB TLM812C (8 Esp • 125A)</option>
+                                <option value="TLM1212C" selected>GE / ABB TLM1212C (12 Esp • 125A)</option>
+                                <option value="TLM1612C">GE / ABB TLM1612C (16 Esp • 125A)</option>
+                                <option value="SQD20">Square D / GE 20 Esp. (150A)</option>
+                                <option value="IND24">Tablero 24 Esp. (200A)</option>
+                                <option value="IND30">Tablero 30 Esp. (225A)</option>
+                            </select>
+                        </div>
+
+                        <!-- Opcional: Instalar Dado Térmico Main -->
+                        <label class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1 rounded-xl border border-amber-500/40 text-[11px] font-bold text-amber-200 cursor-pointer" title="Desactivado = Zapatas directas (sin dado Main), como en la mayoría de casas de El Salvador">
+                            <input type="checkbox" id="chk-balanceo-has-main" data-change="toggleHasMainBreaker" class="rounded accent-amber-500">
+                            <span>Dado Main</span>
+                        </label>
+                        <div id="balanceo-main-amps-wrap" class="hidden flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-xl border border-amber-500/40 text-[11px]">
+                            <select id="balanceo-main-amps-select" data-change="setMainBreakerAmps" class="bg-slate-900 text-white font-bold px-1 py-0.5 rounded border border-slate-700 mono cursor-pointer">
+                                <option value="auto">Auto NEC</option>
+                                <option value="40">40 A</option>
+                                <option value="50">50 A</option>
+                                <option value="60">60 A</option>
+                                <option value="70">70 A</option>
+                                <option value="80">80 A</option>
+                                <option value="100">100 A</option>
+                                <option value="125">125 A</option>
+                                <option value="150">150 A</option>
+                                <option value="200">200 A</option>
+                                <option value="225">225 A</option>
+                            </select>
+                        </div>
+
+                        <!-- Factor de Demanda FD (%) -->
+                        <div class="flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-xl border border-slate-700 text-[11px]">
+                            <span class="text-sky-400 font-bold">FD %:</span>
+                            <input type="number" id="balanceo-fd-input" value="70" min="30" max="100" step="5" data-change="onBalanceoParamChange" class="w-12 bg-slate-900 text-white font-black mono text-center px-1 py-0.5 rounded border border-slate-700 focus:outline-none">
+                        </div>
+
+                        <!-- Temperatura Ambiente Tabla 310-15 -->
+                        <div class="flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-xl border border-slate-700 text-[11px]">
+                            <span class="text-amber-400 font-bold">T° Amb:</span>
+                            <select id="balanceo-temp-select" data-change="onBalanceoParamChange" class="bg-slate-900 text-white font-bold px-1.5 py-0.5 rounded border border-slate-700 focus:outline-none cursor-pointer">
+                                <option value="1.00">≤30°C (F=1.00)</option>
+                                <option value="0.94" selected>31-35°C (F=0.94)</option>
+                                <option value="0.88">36-40°C (F=0.88)</option>
+                            </select>
+                        </div>
+
+                        <button data-action="loadCasa7x13Oficial6Cktos" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs transition shadow" title="Cargar los 6 Circuitos Oficiales de la Casa 7×13m (13,460 VA • TLM1212C)">
+                            📋 6 Cktos Oficial
+                        </button>
+                        <button data-action="autoBalancePhases" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs transition shadow-lg">
+                            ⚖️ Auto-Balancear (&lt;5%)
+                        </button>
+                        <button data-action="exportBalanceoToCSV" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition shadow">
+                            📥 Excel (.CSV)
+                        </button>
+                        <button data-action="printBalanceoReport" class="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs transition shadow">
+                            🖨️ PDF Oficial
+                        </button>
+                        <button data-action="switchViewportMode" data-arg="tablero" class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs transition shadow" title="Ver la Caja Térmica Realista con sus dados térmicos etiquetados">
+                            🛡️ Ver Caja Térmica
+                        </button>
+                        <button data-action="printCircuitDirectory" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition shadow" title="Directorio de circuitos para pegar en la puerta del tablero (NEC 408.4)">
+                            🏷️ Directorio tablero
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tarjetas KPI de Carga por Fase -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-slate-900 p-3 rounded-xl border-l-4 border-rose-500 border border-slate-800">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase">Fase A (Barra Negra)</div>
+                        <div id="bal-phase-a-kw" class="text-base font-black text-white mono mt-0.5">0.00 kW</div>
+                        <div id="bal-phase-a-amp" class="text-[11px] text-rose-400 mono">0.00 A</div>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded-xl border-l-4 border-amber-400 border border-slate-800">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase">Fase B (Barra Roja)</div>
+                        <div id="bal-phase-b-kw" class="text-base font-black text-white mono mt-0.5">0.00 kW</div>
+                        <div id="bal-phase-b-amp" class="text-[11px] text-amber-300 mono">0.00 A</div>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded-xl border-l-4 border-sky-400 border border-slate-800">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase">Fase C (L3 / 3Φ)</div>
+                        <div id="bal-phase-c-kw" class="text-base font-black text-white mono mt-0.5">0.00 kW</div>
+                        <div id="bal-phase-c-amp" class="text-[11px] text-sky-300 mono">0.00 A</div>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded-xl border border-slate-800">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase">Desbalance (%D)</div>
+                        <div id="bal-unbalance-pct" class="text-base font-black text-emerald-400 mono mt-0.5">0.00%</div>
+                        <div id="bal-unbalance-tag" class="text-[10px] text-emerald-300 font-bold">✅ Óptimo</div>
+                    </div>
+                </div>
+
+                <!-- HOJA OFICIAL CUADRO DE BALANCEO DE TABLERO (FORMATO ESTÁNDAR DE INGENIERÍA) -->
+                <div id="official-balanceo-sheet" class="bg-white text-slate-900 rounded-2xl border-2 border-slate-300 shadow-2xl p-3 sm:p-4 overflow-x-auto">
+                    <div class="text-center border-b-2 border-slate-900 pb-2 mb-2">
+                        <h2 id="official-bal-title" class="text-sm sm:text-base font-black tracking-wide text-slate-900 uppercase">CUADRO DE BALANCEO DE TABLERO MONOFÁSICO</h2>
+                        <p id="official-bal-meta" class="text-[10px] text-slate-600 font-semibold mt-0.5">Instalación Eléctrica 120/240 V • 1Φ - 3 Hilos + Tierra | Clic en el distintivo de Fase [A/B] para rebalancear manualmente</p>
+                    </div>
+
+                    <table class="w-full border-collapse text-[10px] min-w-[980px]" style="border:1.5px solid #0f172a;">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-center font-extrabold uppercase text-[9px] leading-tight">
+                                <th rowspan="2" class="border border-slate-600 px-1 py-1.5" style="width:175px;">BARRAS COLECTORAS<br>DEL TABLERO</th>
+                                <th rowspan="2" class="border border-slate-600 px-1 py-1.5" style="width:40px;">CIRCUITO<br>N°</th>
+                                <th rowspan="2" class="border border-slate-600 px-1 py-1.5" style="width:46px;">ESPACIOS<br>OCUPADOS</th>
+                                <th rowspan="2" class="border border-slate-600 px-1 py-1.5" style="width:44px;">VOLTIOS</th>
+                                <th rowspan="2" class="border border-slate-600 px-1 py-1.5" style="width:34px;">FASES</th>
+                                <th rowspan="2" class="border border-slate-600 px-1 py-1.5" style="width:34px;">HILOS</th>
+                                <th rowspan="2" class="border border-slate-600 px-1 py-1.5" style="width:62px;">CARGA<br>INSTALADA<br>(VA)</th>
+                                <th id="th-bal-bars-group" colspan="2" class="border border-slate-600 px-1 py-1 bg-blue-700">CORRIENTE EN BARRAS<br>(Amperios)</th>
+                                <th colspan="2" class="border border-slate-600 px-1 py-1">PROTECCIÓN</th>
+                                <th class="border border-slate-600 px-1 py-1" style="width:44px;">CALIBRE</th>
+                                <th class="border border-slate-600 px-2 py-1 text-left bg-slate-100 text-slate-800 font-semibold normal-case" style="min-width:255px;">
+                                    <strong>SIMBOLOGÍA:</strong> ○ Lum. &nbsp;|&nbsp; ⏀ Toma Pol. &nbsp;|&nbsp; GFCI &nbsp;|&nbsp; ⚡ 240V &nbsp;|&nbsp; F+N+T
+                                </th>
+                            </tr>
+                            <tr class="bg-blue-900 text-white text-center font-bold text-[8.5px]">
+                                <th class="border border-slate-600 px-1 py-1" style="width:54px;">A (Negra)</th>
+                                <th class="border border-slate-600 px-1 py-1" style="width:54px;">B (Roja)</th>
+                                <th id="th-bal-bar-c" class="hidden border border-slate-600 px-1 py-1" style="width:54px;">C (Azul)</th>
+                                <th class="border border-slate-600 px-1 py-1" style="width:34px;">Polos</th>
+                                <th class="border border-slate-600 px-1 py-1" style="width:40px;">Amp</th>
+                                <th class="border border-slate-600 px-1 py-1">AWG</th>
+                                <th class="border border-slate-600 px-2 py-1">DESCRIPCIÓN DE CARGA (CON ESPACIO FÍSICO Y CAÍDA ΔV%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="balanceo-table-rows"></tbody>
+                        <tfoot id="balanceo-summary-foot"></tfoot>
+                    </table>
+                </div>
+
+                <!-- Verificación Normativa NEC (Tablas Adjuntas) + Resumen Materiales -->
+                <div id="balanceo-nec-checks" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs"></div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">📦 Resumen Rápido de Materiales del Cuadro</h4>
+                        <button data-action="switchViewportMode" data-arg="bom" class="text-xs font-bold text-sky-400 hover:underline">Abrir Cotización Freund vs Vidrí →</button>
+                    </div>
+                    <div id="bom-summary-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+                </div>
+            </div>
+
+            <!-- ============================================================================ -->
+            <!-- VISTA 5: CÓMPUTO MÉTRICO DE MATERIALES (BOM) Y PRESUPUESTO PROFESIONAL       -->
+            <!-- ============================================================================ -->
+            <div id="viewport-bom" class="hidden flex-1 bg-[#0b1120] p-4 overflow-y-auto custom-scroll space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 p-4 rounded-2xl border border-slate-800">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">📋</span>
+                            <h3 class="text-base font-black text-white uppercase tracking-tight">Cómputo Métrico y Presupuesto Real (Freund vs Vidrí)</h3>
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">Códigos Directos Verificados</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">
+                            Haz clic en cualquier <strong>SKU numérico</strong> para abrir el artículo directo en Freund o Vidrí, o usa <strong>📋 Copiar</strong>. Incluye sugerencia automática de <strong>3M Scotchlok</strong>.
+                        </p>
+                    </div>
+
+                    <!-- Selector de Ferretería: Freund vs Vidrí vs Comparativa -->
+                    <div class="flex items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-700">
+                        <span class="text-[10px] font-bold text-amber-400 uppercase ml-1">Ferretería:</span>
+                        <button data-action="setHardwareStoreView" data-arg="freund" id="btn-store-freund" class="px-2.5 py-1 rounded-lg text-xs font-bold transition bg-blue-600 text-white shadow">
+                            🏪 Freund
+                        </button>
+                        <button data-action="setHardwareStoreView" data-arg="vidri" id="btn-store-vidri" class="px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
+                            🏪 Vidrí
+                        </button>
+                        <button data-action="setHardwareStoreView" data-arg="compare" id="btn-store-compare" class="px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
+                            ⚖️ Comparativa
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button data-action="exportBOMToCSV" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-blue-600/30 transition">
+                            <span>📥</span>
+                            <span>Descargar Excel (.CSV)</span>
+                        </button>
+                        <button data-action="printBOMReport" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-extrabold text-xs flex items-center gap-1.5 transition">
+                            <span>🖨️</span>
+                            <span>Imprimir / PDF</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Barra de Búsqueda, Edición y Comparativa Freund vs Vidrí vs Compra Mixta -->
+                <div class="flex flex-wrap items-center justify-between gap-2.5 bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+                    <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+                        <span class="text-slate-400 text-sm">🔍</span>
+                        <input type="text" id="bom-search-input" data-input="filterBOMRows" placeholder="Buscar material, calibre o código SKU (ej: 520377, Scotchlok, THHN, TLM1212)..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button data-action="addCustomBOMItemPrompt" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                            + Agregar Material
+                        </button>
+                        <button data-action="resetBOMQtyOverrides" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition" title="Restaurar cantidades calculadas automáticamente del plano">
+                            ↺ Cantidades Auto
+                        </button>
+                        <button data-action="resetBOMPrices" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition" title="Borrar tus precios propios y volver a los precios del catálogo">
+                            ↺ Precios catálogo
+                        </button>
+                        <button data-action="exportPriceList" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition" title="Descargar tu lista de precios propios (respaldo o para otra PC)">
+                            📤 Mis precios
+                        </button>
+                        <button data-action="openFilePicker" data-arg="es-price-import" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition" title="Cargar una lista de precios exportada (reemplaza la actual)">
+                            📥 Mis precios
+                        </button>
+                        <input type="file" id="es-price-import" accept=".json,application/json" class="hidden" data-change="importPriceList">
+                    </div>
+                </div>
+
+                <div id="bom-store-comparison-banner" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+
+                <!-- Resumen de Totales Ejecutivos -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+                        <div class="text-[10px] uppercase font-bold text-slate-400">Total Puntos Eléctricos</div>
+                        <div id="bom-total-points" class="text-xl font-black text-white mono mt-1">0</div>
+                        <div class="text-[10px] text-sky-400 mt-0.5">Luminarias + Tomas + Equipos</div>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+                        <div class="text-[10px] uppercase font-bold text-slate-400">Cajas Totales</div>
+                        <div id="bom-total-boxes" class="text-xl font-black text-amber-400 mono mt-1">0</div>
+                        <div class="text-[10px] text-amber-300 mt-0.5">Octogonales + Cuadradas + 2×4</div>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+                        <div class="text-[10px] uppercase font-bold text-slate-400">Total Conductor THHN</div>
+                        <div id="bom-total-wire-m" class="text-xl font-black text-emerald-400 mono mt-1">0 m</div>
+                        <div class="text-[10px] text-emerald-300 mt-0.5">#14, #12, #10, #8, #6</div>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+                        <div class="text-[10px] uppercase font-bold text-slate-400">Canalización Conduit</div>
+                        <div id="bom-total-conduit-m" class="text-xl font-black text-cyan-400 mono mt-1">0 m</div>
+                        <div class="text-[10px] text-cyan-300 mt-0.5">Tecnoducto 1/2", 3/4", 1"</div>
+                    </div>
+                    <div class="bg-slate-900/90 border-2 border-emerald-500/40 rounded-xl p-3.5 bg-gradient-to-br from-emerald-950/20 to-slate-900">
+                        <div class="text-[10px] uppercase font-black text-emerald-400">Presupuesto Activo</div>
+                        <div id="bom-total-cost" class="text-xl font-black text-emerald-300 mono mt-1">$0.00</div>
+                        <div id="bom-total-store-lbl" class="text-[10px] text-slate-400 mt-0.5">Freund / Vidrí (USD)</div>
+                    </div>
+                </div>
+
+                <!-- ============================================================================ -->
+                <!-- PRESUPUESTO AL CLIENTE: MANO DE OBRA, IMPREVISTOS, UTILIDAD E IVA 13%        -->
+                <!-- ============================================================================ -->
+                <div id="quote-panel" class="bg-slate-900 border-2 border-amber-500/40 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-black text-amber-300 uppercase tracking-tight">💼 Presupuesto al Cliente (Materiales + Mano de Obra + IVA)</h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Las cantidades de puntos salen del plano. Ajusta tus precios de mano de obra una vez y se guardan con el proyecto.</p>
+                        </div>
+                        <button data-action="printClientQuote" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg transition">🧾 Generar Cotización (PDF)</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-[11px]">
+                        <!-- Datos del cliente -->
+                        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                            <div class="text-[10px] font-black text-sky-400 uppercase">Datos de la cotización</div>
+                            <label class="block"><span class="text-slate-400">Tu empresa / nombre</span>
+                                <input data-input="setQuoteField" data-q="companyName" type="text" class="q-in w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white" placeholder="Ej. Instalaciones Eléctricas Acevedo"></label>
+                            <label class="block"><span class="text-slate-400">Cliente</span>
+                                <input data-input="setQuoteField" data-q="clientName" type="text" class="q-in w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white" placeholder="Nombre del cliente"></label>
+                            <label class="block"><span class="text-slate-400">Obra / dirección</span>
+                                <input data-input="setQuoteField" data-q="address" type="text" class="q-in w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white" placeholder="Ej. Col. Escalón, San Salvador"></label>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <label class="block"><span class="text-slate-400">Validez (días)</span>
+                                    <input data-input="setQuoteField" data-q="validityDays" type="number" min="1" step="1" class="q-in w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white mono"></label>
+                                <label class="block"><span class="text-slate-400">Anticipo %</span>
+                                    <input data-input="setQuoteField" data-q="advancePct" type="number" min="0" max="100" step="5" class="q-in w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white mono"></label>
+                            </div>
+                        </div>
+
+                        <!-- Mano de obra -->
+                        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                            <div class="text-[10px] font-black text-emerald-400 uppercase">Mano de obra (USD)</div>
+                            <div class="grid grid-cols-[1fr_70px_60px] gap-x-2 gap-y-1 items-center">
+                                <span class="text-slate-500 text-[9px] uppercase">Concepto</span><span class="text-slate-500 text-[9px] uppercase text-right">$ c/u</span><span class="text-slate-500 text-[9px] uppercase text-right">Cant.</span>
+                                <span>Salida de iluminación</span><input data-input="setQuoteField" data-q="laborLight" type="number" min="0" step="0.5" class="q-in bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right text-amber-300 mono"><span id="q-cnt-lights" class="text-right mono text-slate-300">0</span>
+                                <span>Tomacorriente 120V / GFCI</span><input data-input="setQuoteField" data-q="laborOutlet" type="number" min="0" step="0.5" class="q-in bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right text-amber-300 mono"><span id="q-cnt-outlets" class="text-right mono text-slate-300">0</span>
+                                <span>Interruptor (S, SS, S3)</span><input data-input="setQuoteField" data-q="laborSwitch" type="number" min="0" step="0.5" class="q-in bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right text-amber-300 mono"><span id="q-cnt-switches" class="text-right mono text-slate-300">0</span>
+                                <span>Salida especial 240V</span><input data-input="setQuoteField" data-q="labor240" type="number" min="0" step="0.5" class="q-in bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right text-amber-300 mono"><span id="q-cnt-p240" class="text-right mono text-slate-300">0</span>
+                                <span>Tablero + acometida + tierra</span><input data-input="setQuoteField" data-q="laborPanel" type="number" min="0" step="1" class="q-in bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right text-amber-300 mono"><span class="text-right mono text-slate-300">1</span>
+                                <span>Largo de acometida (m)</span><input data-input="setQuoteField" data-q="serviceLengthM" type="number" min="0" step="1" class="q-in bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right text-sky-300 mono"><span class="text-right text-[9px] text-slate-500">cable</span>
+                            </div>
+                        </div>
+
+                        <!-- Resumen -->
+                        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                            <div class="grid grid-cols-[1fr_1fr_auto] gap-1.5">
+                                <label class="block"><span class="text-slate-400">Imprev. %</span>
+                                    <input data-input="setQuoteField" data-q="contingencyPct" type="number" min="0" step="1" class="q-in w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-white mono"></label>
+                                <label class="block"><span class="text-slate-400">Utilidad %</span>
+                                    <input data-input="setQuoteField" data-q="profitPct" type="number" min="0" step="1" class="q-in w-full bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-white mono"></label>
+                                <label class="flex flex-col"><span class="text-slate-400">IVA 13%</span>
+                                    <input data-change="setQuoteField" data-q="ivaOn" type="checkbox" class="q-in mt-1.5 w-4 h-4 accent-amber-500"></label>
+                            </div>
+                            <div id="quote-summary" class="mono text-[11px] space-y-0.5 pt-1 border-t border-slate-800"></div>
+                        </div>
+                    </div>
+                    <div id="quote-warnings" class="text-[11px]"></div>
+                </div>
+
+                <!-- ============================================================================ -->
+                <!-- GALERÍA VISUAL REALISTA DE MATERIALES A COMPRAR                              -->
+                <!-- ============================================================================ -->
+                <div class="bg-slate-900/90 border border-sky-500/35 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-base">🛍️</span>
+                            <h4 class="text-xs font-black text-sky-300 uppercase tracking-wider">Vista Realista de Materiales a Comprar</h4>
+                        </div>
+                        <span id="bom-gallery-count" class="text-[10px] mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-500/40 font-bold">0 artículos</span>
+                    </div>
+                    <div id="bom-realistic-gallery" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 max-h-72 overflow-y-auto custom-scroll pr-1"></div>
+                </div>
+
+
+                <!-- Tablas Desglosadas por Categoría Normativa -->
+                <div class="space-y-4">
+                    <!-- 1. Cajas de Registro, Paso y Cajas 2x4" -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-black text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <span>📦</span> 1. Cajas de Registro (Pase en Losa), Derivación y Chalupas de Pared
+                            </h4>
+                            <span id="bom-subtotal-boxes" class="text-xs font-bold text-white mono">$0.00</span>
+                        </div>
+                        <div class="overflow-x-auto rounded-xl border border-slate-800">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-800/80 text-slate-300 text-[10px] uppercase">
+                                        <th class="py-2 px-2 text-center w-14">Pieza</th>
+                                        <th class="py-2 px-2">Ítem</th>
+                                        <th class="py-2 px-2">Descripción y Código Directo (Freund / Vidrí)</th>
+                                        <th class="py-2 px-2 text-center">Und</th>
+                                        <th class="py-2 px-2 text-center">Cant.</th>
+                                        <th class="py-2 px-2 text-right">P.U. (USD)</th>
+                                        <th class="py-2 px-2 text-right">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bom-table-boxes" class="divide-y divide-slate-800/70 mono text-[11px] bg-slate-950/60"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 2. Mecanismos, Tomacorrientes, Apagadores y Placas -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-black text-sky-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <span>🔌</span> 2. Mecanismos: Tomacorrientes (Eagle/GFCI/240V), Apagadores (Bticino Matix Go) y Luminarias
+                            </h4>
+                            <span id="bom-subtotal-devices" class="text-xs font-bold text-white mono">$0.00</span>
+                        </div>
+                        <div class="overflow-x-auto rounded-xl border border-slate-800">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-800/80 text-slate-300 text-[10px] uppercase">
+                                        <th class="py-2 px-2 text-center w-14">Pieza</th>
+                                        <th class="py-2 px-2">Ítem</th>
+                                        <th class="py-2 px-2">Descripción y Código Directo (Freund / Vidrí)</th>
+                                        <th class="py-2 px-2 text-center">Und</th>
+                                        <th class="py-2 px-2 text-center">Cant.</th>
+                                        <th class="py-2 px-2 text-right">P.U. (USD)</th>
+                                        <th class="py-2 px-2 text-right">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bom-table-devices" class="divide-y divide-slate-800/70 mono text-[11px] bg-slate-950/60"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 3. Conductores Eléctricos de Cobre THHN por Calibre y Color -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-black text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <span>🧵</span> 3. Conductores de Cobre THHN / THWN-2 600V (Longitud Real + 15% Holgura)
+                            </h4>
+                            <span id="bom-subtotal-wires" class="text-xs font-bold text-white mono">$0.00</span>
+                        </div>
+                        <div class="overflow-x-auto rounded-xl border border-slate-800">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-800/80 text-slate-300 text-[10px] uppercase">
+                                        <th class="py-2 px-2 text-center w-14">Pieza</th>
+                                        <th class="py-2 px-2">Calibre</th>
+                                        <th class="py-2 px-2">Color, Función y Código Directo (Freund / Vidrí)</th>
+                                        <th class="py-2 px-2 text-center">Und</th>
+                                        <th class="py-2 px-2 text-center">Metros</th>
+                                        <th class="py-2 px-2 text-right">P.U. / m</th>
+                                        <th class="py-2 px-2 text-right">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bom-table-wires" class="divide-y divide-slate-800/70 mono text-[11px] bg-slate-950/60"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 4. Canalizaciones Conduit, Tecnoducto y Accesorios -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-black text-cyan-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <span>📏</span> 4. Canalizaciones: Tecnoducto (1/2", 3/4", 1"), Conectores, Abrazaderas y Cuerpo Terminal
+                            </h4>
+                            <span id="bom-subtotal-conduits" class="text-xs font-bold text-white mono">$0.00</span>
+                        </div>
+                        <div class="overflow-x-auto rounded-xl border border-slate-800">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-800/80 text-slate-300 text-[10px] uppercase">
+                                        <th class="py-2 px-2 text-center w-14">Pieza</th>
+                                        <th class="py-2 px-2">Diám.</th>
+                                        <th class="py-2 px-2">Descripción y Código Directo (Freund / Vidrí)</th>
+                                        <th class="py-2 px-2 text-center">Und</th>
+                                        <th class="py-2 px-2 text-center">Cant.</th>
+                                        <th class="py-2 px-2 text-right">P.U. (USD)</th>
+                                        <th class="py-2 px-2 text-right">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bom-table-conduits" class="divide-y divide-slate-800/70 mono text-[11px] bg-slate-950/60"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 5. Centro de Carga, Breakers GE THQL y Puesta a Tierra -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-black text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <span>⚡</span> 5. Centro de Carga GE/ABB TLM1212C, Breakers THQL, Terminales y Puesta a Tierra
+                            </h4>
+                            <span id="bom-subtotal-panels" class="text-xs font-bold text-white mono">$0.00</span>
+                        </div>
+                        <div class="overflow-x-auto rounded-xl border border-slate-800">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-800/80 text-slate-300 text-[10px] uppercase">
+                                        <th class="py-2 px-2 text-center w-14">Pieza</th>
+                                        <th class="py-2 px-2">Ítem</th>
+                                        <th class="py-2 px-2">Especificación y Código Directo (Freund / Vidrí)</th>
+                                        <th class="py-2 px-2 text-center">Und</th>
+                                        <th class="py-2 px-2 text-center">Cant.</th>
+                                        <th class="py-2 px-2 text-right">P.U. (USD)</th>
+                                        <th class="py-2 px-2 text-right">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bom-table-panels" class="divide-y divide-slate-800/70 mono text-[11px] bg-slate-950/60"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 6. Empalmes 3M Scotchlok (Sugerido Automático), Cinta Aislante y Tornillería -->
+                    <div class="bg-slate-900/90 border border-fuchsia-500/40 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-black text-fuchsia-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <span>🔗</span> 6. Empalmes 3M Scotchlok (Cantidad Sugerida), Cinta 3M Super 33+ y Tornillería
+                            </h4>
+                            <span id="bom-subtotal-consumables" class="text-xs font-bold text-white mono">$0.00</span>
+                        </div>
+                        <div class="overflow-x-auto rounded-xl border border-slate-800">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-800/80 text-slate-300 text-[10px] uppercase">
+                                        <th class="py-2 px-2 text-center w-14">Pieza</th>
+                                        <th class="py-2 px-2">Ítem</th>
+                                        <th class="py-2 px-2">Descripción y Código Directo (Freund / Vidrí)</th>
+                                        <th class="py-2 px-2 text-center">Und</th>
+                                        <th class="py-2 px-2 text-center">Cant.</th>
+                                        <th class="py-2 px-2 text-right">P.U. (USD)</th>
+                                        <th class="py-2 px-2 text-right">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bom-table-consumables" class="divide-y divide-slate-800/70 mono text-[11px] bg-slate-950/60"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================================ -->
+
+
+        </main>
+
+        <!-- ================================================================================ -->
+        <!-- COLUMNA DERECHA (3 cols): INSPECTOR DE CAJAS DE REGISTRO, DUCTOS Y MULTÍMETRO    -->
+        <!-- ================================================================================ -->
+        <aside id="right-inspector" class="col-span-3 bg-[#0f172a] border-l border-slate-800 flex flex-col h-full overflow-y-auto custom-scroll p-3 space-y-3 select-none transition-all duration-300">
+
+            <div class="text-[11px] text-slate-400 bg-slate-900/70 border border-slate-800 rounded-xl px-3 py-2">
+                👆 Haz clic en una <b class="text-slate-200">caja</b>, <b class="text-slate-200">tubería</b> o <b class="text-slate-200">salida</b> del plano para ver sus datos aquí.
+            </div>
+
+            <!-- 0. INSPECTOR DE TRAMO DE TUBERÍA Y RAYITAS NORMATIVAS (////) -->
+            <div id="conduit-seg-inspector-card" class="hidden bg-gradient-to-b from-emerald-950/50 to-slate-900 border-2 border-emerald-500/60 rounded-2xl p-3 shadow-xl space-y-2">
+                <div class="flex items-center justify-between border-b border-slate-700/80 pb-1.5">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs flex items-center justify-center shadow shrink-0">//</span>
+                        <div class="min-w-0">
+                            <span class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-400 block">Tramo de Tubería y Hilos</span>
+                            <h3 id="seg-insp-title" class="text-xs font-black text-white truncate">S.E.P. → J-1</h3>
+                        </div>
+                    </div>
+                    <span id="seg-insp-trade" class="text-[10px] mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">3/4"</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 text-center bg-slate-950 p-1.5 rounded-xl border border-slate-800 text-[10px]">
+                    <div>
+                        <span class="text-slate-400 block text-[9px]">Planta 2D</span>
+                        <span id="seg-insp-length2d" class="mono font-black text-white text-xs">0.0 m</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[9px]">Bajantes Z</span>
+                        <span id="seg-insp-drops" class="mono font-black text-sky-300 text-xs">0.0 m</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[9px]">Total c/Margen</span>
+                        <span id="seg-insp-total-m" class="mono font-black text-amber-300 text-xs">0.0 m</span>
+                    </div>
+                </div>
+                <div id="seg-insp-wires-breakdown" class="space-y-1 max-h-32 overflow-y-auto custom-scroll text-[10px]"></div>
+                <div class="grid grid-cols-5 gap-1 pt-1 text-[9px] font-bold">
+                    <button data-action="adjustSelectedSegmentWire" data-arg="phases" data-delta="1" class="py-1 rounded bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 border border-rose-500/40">+Fase</button>
+                    <button data-action="adjustSelectedSegmentWire" data-arg="returns" data-delta="1" class="py-1 rounded bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 border border-sky-500/40">+Ret</button>
+                    <button data-action="adjustSelectedSegmentWire" data-arg="travelers" data-delta="2" class="py-1 rounded bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-500/40">+2 Viaj</button>
+                    <button data-action="adjustSelectedSegmentWire" data-arg="neutrals" data-delta="1" class="py-1 rounded bg-slate-700 hover:bg-slate-600 text-white border border-slate-600">+Neut</button>
+                    <button data-action="adjustSelectedSegmentWire" data-arg="reset" data-delta="0" class="py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700">Auto</button>
+                </div>
+            </div>
+
+            <!-- 1. INSPECTOR DE CAJA DE REGISTRO (NODO) Y CABLES EN EL DUCTO -->
+            <div id="node-duct-inspector-card" class="bg-gradient-to-b from-[#1e293b] to-slate-900 border-2 border-amber-500/60 rounded-2xl p-3.5 shadow-xl space-y-2.5">
+                <div class="flex items-center justify-between border-b border-slate-700/80 pb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center shadow">J</span>
+                        <div>
+                            <span class="text-[9px] font-extrabold uppercase tracking-wider text-amber-400 block">Inspector de Nodo y Ducto</span>
+                            <h3 id="node-insp-title" class="text-xs font-black text-white">Caja Registro J-1 (Dormitorio 1)</h3>
+                        </div>
+                    </div>
+                    <span id="node-conduit-badge" class="text-[10px] mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">Ducto 3/4"</span>
+                </div>
+
+                <!-- Resumen de Ocupación del Ducto que llega a esta Caja -->
+                <div class="grid grid-cols-3 gap-1.5 text-center bg-slate-950 p-2 rounded-xl border border-slate-800 text-[10px]">
+                    <div>
+                        <span class="text-slate-400 block text-[9px]">Total Hilos</span>
+                        <span id="node-wire-count" class="mono font-black text-white text-xs">6 Hilos</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[9px]">Relleno NEC</span>
+                        <span id="node-fill-pct" class="mono font-black text-emerald-400 text-xs">28.4%</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[9px]">Distancia S.E.P.</span>
+                        <span id="node-dist-sep" class="mono font-black text-sky-300 text-xs">14.2 m</span>
+                    </div>
+                </div>
+
+                <!-- Lista Detallada de Conductores que Pasan por el Ducto / Caja -->
+                <div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300 mb-1.5 flex items-center justify-between">
+                        <span>🧵 Cables pasando por este Ducto/Nodo:</span>
+                        <span class="text-[9px] text-emerald-400 mono">Máx 40% NEC</span>
+                    </div>
+                    <div id="node-wires-breakdown" class="space-y-1 max-h-44 overflow-y-auto custom-scroll pr-1 text-[10px]">
+                        <!-- Se llena dinámicamente con cada conductor, calibre, color y función -->
+                    </div>
+                </div>
+
+                <!-- Conexiones / Derivaciones desde este Nodo -->
+                <div class="bg-slate-950/90 p-2 rounded-xl border border-slate-800 text-[10px] text-slate-300">
+                    <span class="text-[9px] font-bold uppercase text-indigo-400 block mb-0.5">🔀 Empalmes y Bajantes en esta Caja:</span>
+                    <div id="node-branches-desc" class="leading-relaxed text-slate-300"></div>
+                </div>
+            </div>
+
+            <!-- 2. INSPECTOR DEL ELEMENTO / CIRCUITO SELECCIONADO -->
+            <div class="bg-[#1e293b]/90 border border-slate-700 rounded-2xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
+                    <div>
+                        <span class="text-[9px] font-extrabold uppercase tracking-wider text-blue-400 block">Propiedades del Punto / Circuito</span>
+                        <h3 id="insp-title" class="text-xs font-black text-white truncate max-w-[165px]">Dormitorio 1</h3>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                        <label class="text-[9px] text-slate-400 font-bold block mb-0.5">Potencia (Watts)</label>
+                        <input type="number" id="insp-watts" step="50" min="20" data-input="setSelectedCircuitWatts" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white mono font-bold">
+                    </div>
+                    <div>
+                        <label class="text-[9px] text-slate-400 font-bold block mb-0.5">Fase Tablero</label>
+                        <select id="insp-phase" data-change="setSelectedCircuitPhase" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-amber-300 font-bold">
+                            <option value="A">Fase A (120V)</option>
+                            <option value="B">Fase B (120V)</option>
+                            <option value="C">Fase C (120V)</option>
+                            <option value="A-B">Bifásico A-B (240V)</option>
+                            <option value="A-B-C">Trifásico A-B-C</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="sheet-wire-summary" class="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 mono text-[10px] font-bold">
+                    Conductor: #12 AWG THHN + Ducto 1/2"
+                </div>
+            </div>
+
+        </aside>
+
+    </div>
+
+    <!-- ==================================================================================== -->
+    <!-- MODAL ASISTENTE: ESCÁNER DE PLANO (IMAGEN / A MANO), COTAS, MEDIDAS Y ALTURAS 3D     -->
+    <!-- ==================================================================================== -->
+    <div id="blueprint-scanner-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-[#1e293b] border-2 border-indigo-500/50 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto custom-scroll">
+            <div class="flex justify-between items-start border-b border-slate-700 pb-3">
+                <div>
+                    <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 font-bold">Vision CAD & Escala Automática</span>
+                    <h2 class="text-base sm:text-lg font-black text-white mt-1">
+                        📷 Escáner de Plano (Imagen / Hecho a Mano) y Calibración de Medidas
+                    </h2>
+                    <p class="text-xs text-slate-300 mt-0.5">
+                        Sube la foto o imagen de tu plano. El sistema detecta la proporción exacta, te solicita las cotas o alturas si no las tiene, o simula las medidas automáticamente.
+                    </p>
+                </div>
+                <button data-action="closeBlueprintScannerModal" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
+            </div>
+
+            <!-- Paso 1: Subir Imagen del Plano o Usar el Plano Actual -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-slate-900/90 p-3.5 rounded-xl border border-slate-800">
+                <div class="md:col-span-5">
+                    <div class="relative rounded-lg overflow-hidden border border-slate-700 bg-slate-950 h-32 flex items-center justify-center">
+                        <img id="scanner-preview-img" src="" data-es-asset="planoResidencia16x9" alt="Vista previa del plano" class="max-h-full max-w-full object-contain">
+                        <span id="scanner-img-res" class="absolute bottom-1 right-1 bg-slate-950/90 text-[9px] mono text-sky-300 px-1.5 py-0.5 rounded border border-slate-700">1024 × 576 px (1.78:1)</span>
+                    </div>
+                </div>
+                <div class="md:col-span-7 space-y-2.5 text-xs">
+                    <!-- Dropzone & Paste Action -->
+                    <div data-action="triggerPasteImageFromClipboard" class="border-2 border-dashed border-cyan-500/50 hover:border-cyan-400 bg-cyan-950/25 hover:bg-cyan-950/45 p-2.5 rounded-xl text-center cursor-pointer transition shadow-inner group">
+                        <div class="text-xs font-black text-cyan-300 group-hover:text-cyan-200 flex items-center justify-center gap-1.5">
+                            <span class="text-base">📋</span>
+                            <span>Pega tu plano con Ctrl + V aquí</span>
+                        </div>
+                        <div class="text-[10px] text-slate-300 mt-0.5">O haz clic para pegar desde el portapapeles / arrastrar archivo</div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <label class="flex-1 py-2 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-center cursor-pointer transition shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-1.5">
+                            <span>📤</span>
+                            <span>Elegir Archivo (.PNG, .JPG)</span>
+                            <input type="file" accept="image/*" data-change="handleBlueprintImageUpload" class="hidden">
+                        </label>
+                        <button data-action="useReferencePlanPreset" class="flex-1 py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold transition">
+                            🏠 Plano Residencial Base
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        💡 <b>Nota:</b> Puedes copiar cualquier plano o captura con <kbd class="px-1 bg-slate-800 rounded text-slate-200 font-mono">Win+Shift+S</kbd> y presionar <kbd class="px-1 bg-slate-800 rounded text-slate-200 font-mono">Ctrl+V</kbd>.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Paso 2: ¿El Plano tiene Cotas o Deseas Simular/Calcular las Medidas? -->
+            <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">📏 1. Medidas Horizontales del Plano (Cotas X / Y)</span>
+                    <span class="text-[10px] mono text-emerald-400">Mantiene Proporción Exacta de Imagen</span>
+                </div>
+
+                <!-- 3 Opciones solicitadas por el usuario -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                    <button data-action="setScaleMode" data-arg="cotas" id="scale-mode-cotas" class="p-2.5 rounded-xl border border-blue-500 bg-blue-600/20 text-white text-left transition">
+                        <div class="font-extrabold">A) Tiene Cotas</div>
+                        <div class="text-[10px] text-slate-300 mt-0.5">Ingresar ancho y largo del plano</div>
+                    </button>
+                    <button data-action="setScaleMode" data-arg="referencia" id="scale-mode-referencia" class="p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800 text-left transition">
+                        <div class="font-extrabold">B) No Tiene Cotas</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">Indicar 1 medida de referencia (ej. puerta)</div>
+                    </button>
+                    <button data-action="setScaleMode" data-arg="auto" id="scale-mode-auto" class="p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800 text-left transition">
+                        <div class="font-extrabold">C) Simular Medidas</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">Auto-dimensionar según proporción de imagen</div>
+                    </button>
+                </div>
+
+                <!-- Controles de Medida (Sincronizados con el Aspect Ratio de la Imagen) -->
+                <div id="scale-inputs-container" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
+                    <div>
+                        <label class="text-[10px] text-slate-300 font-bold block mb-1">Frente / Ancho Total X (m)</label>
+                        <input type="number" id="cal-width-m" value="16.00" step="0.5" min="4" data-input="syncAspectRatioFromWidth" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white mono font-bold">
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-300 font-bold block mb-1">Fondo / Largo Total Y (m)</label>
+                        <input type="number" id="cal-height-m" value="9.00" step="0.5" min="3" data-input="syncAspectRatioFromHeight" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white mono font-bold">
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-300 font-bold block mb-1">Ref. Ancho Puerta Estándar (m)</label>
+                        <input type="number" id="cal-door-ref" value="0.90" step="0.05" min="0.6" data-input="estimatePlanFromDoorRef" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-amber-300 mono font-bold">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Paso 3: Alturas Verticales (Solicitadas para el 3D y Bajantes de Tubería) -->
+            <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-3">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400 block">🏗️ 2. Alturas Verticales (Muros, Losa, Interruptores y Tomas)</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                    <div>
+                        <label class="text-[10px] text-slate-400 font-bold block mb-1">Altura Muro / Losa (m)</label>
+                        <input type="number" id="cal-wall-h" value="2.80" step="0.1" min="2.2" max="6.0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white mono font-bold">
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-400 font-bold block mb-1">Altura Apagadores S/S3 (m)</label>
+                        <input type="number" id="cal-switch-h" value="1.20" step="0.05" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white mono font-bold">
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-400 font-bold block mb-1">Altura Tomas Normales (m)</label>
+                        <input type="number" id="cal-outlet-h" value="0.40" step="0.05" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white mono font-bold">
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-400 font-bold block mb-1">Altura Tablero S.E.P. (m)</label>
+                        <input type="number" id="cal-panel-h" value="1.65" step="0.05" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white mono font-bold">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Opciones de Carga Limpia o Asistencia IA -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-700">
+                <div class="space-y-1">
+                    <label class="flex items-center gap-2 text-xs text-emerald-300 cursor-pointer font-bold">
+                        <input type="checkbox" id="chk-clean-canvas-on-upload" checked class="rounded bg-slate-900 border-slate-600 text-emerald-500">
+                        <span>Iniciar lienzo limpio (solo plano base para ir colocando simbología Paso 2→5)</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-[11px] text-slate-400 cursor-pointer font-semibold">
+                        <input type="checkbox" id="chk-auto-detect-symbols" class="rounded bg-slate-900 border-slate-600 text-indigo-600">
+                        <span>Insertar plantilla de referencia automática (opcional)</span>
+                    </label>
+                </div>
+                <div class="flex gap-2">
+                    <button data-action="closeBlueprintScannerModal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Cancelar</button>
+                    <button data-action="scanBlueprintWithGeminiAI" id="btn-gemini-scanner-main" class="px-4 py-2 rounded-xl bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 text-xs font-extrabold border border-purple-400/50 transition flex items-center gap-2" title="Asistencia opcional con Gemini Vision AI">
+                        <span>🤖 Asistir con Gemini AI</span>
+                    </button>
+                    <button data-action="applyBlueprintCalibration" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-600/30 transition">
+                        📐 Cargar Plano Calibrado
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================================== -->
+    <!-- MODAL INTELIGENTE: ASISTENTE DE IMAGEN PEGADA DESDE EL PORTAPAPELES (CTRL + V)      -->
+    <!-- ==================================================================================== -->
+    <div id="modal-smart-paste" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-[#0f172a] border-2 border-cyan-500/60 rounded-3xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[94vh] overflow-y-auto custom-scroll text-slate-200">
+            
+            <!-- Cabecera -->
+            <div class="flex justify-between items-start border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-cyan-600 flex items-center justify-center text-white text-2xl shadow-lg shadow-cyan-500/30">
+                        📋
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold">Portapapeles Detectado</span>
+                            <span class="text-[10px] font-mono text-slate-400">Ctrl + V</span>
+                        </div>
+                        <h2 class="text-base sm:text-lg font-black text-white mt-0.5">
+                            ¡Imagen Pegada con Éxito desde el Portapapeles!
+                        </h2>
+                        <p class="text-xs text-slate-300">
+                            Detectamos la imagen capturada. Elige cómo deseas integrarla en tu proyecto:
+                        </p>
+                    </div>
+                </div>
+                <button data-action="closeSmartPasteModal" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-lg font-bold border border-slate-700 transition">
+                    &times;
+                </button>
+            </div>
+
+            <!-- Previsualización de la Imagen Pegada -->
+            <div class="bg-slate-900/90 rounded-2xl p-3 border border-slate-800 flex flex-col md:flex-row items-center gap-4">
+                <div class="w-full md:w-5/12 h-44 bg-slate-950 rounded-xl overflow-hidden border border-slate-700 flex items-center justify-center shadow-inner">
+                    <img id="smart-paste-preview-img" src="" alt="Previsualización" class="max-h-full max-w-full object-contain">
+                </div>
+                <div class="w-full md:w-7/12 space-y-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="smart-paste-img-res" class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300 mono font-bold text-[11px]">
+                            Resolución: 0 × 0 px
+                        </span>
+                        <span id="smart-paste-img-ratio" class="px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-slate-300 mono text-[11px]">
+                            Proporción: 1:1
+                        </span>
+                        <span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">
+                            ✔ Alta Definición
+                        </span>
+                    </div>
+                    <p class="text-slate-300 text-[11px] leading-relaxed">
+                        Puedes usar esta imagen como un <b>plano arquitectónico</b> para dimensionar e instalar ductos y cajas, o ponerla solo como <b>calco</b> debajo del plano actual.</p>
+                </div>
+            </div>
+
+            <!-- 3 Opciones de Destino -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                
+                <!-- Opción 1: Plano Arquitectónico y BIM Eléctrico -->
+                <div class="bg-gradient-to-b from-slate-900 to-indigo-950/40 border-2 border-indigo-500/60 rounded-2xl p-3.5 flex flex-col justify-between shadow-xl space-y-3">
+                    <div class="space-y-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">🏠</span>
+                            <div>
+                                <h3 class="font-black text-white text-xs uppercase tracking-tight">1. Plano de Instalación</h3>
+                                <p class="text-[10px] text-indigo-300">Calca en 2D, extruye en 3D y crea cajas</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5 pt-1">
+                            <label class="text-[10px] text-slate-300 font-bold block">Nombre del Plano:</label>
+                            <input type="text" id="smart-paste-plan-name" value="Plano Residencial Pegado" class="w-full bg-slate-950 text-white px-2.5 py-1.5 rounded-lg border border-slate-700 text-xs font-semibold focus:outline-none focus:border-indigo-500">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <div>
+                                <label class="text-[10px] text-slate-300 font-bold block">Frente X (m):</label>
+                                <input type="number" id="smart-paste-width-m" value="16.0" step="0.5" data-input="syncSmartPasteAspect" data-arg="width" class="w-full bg-slate-950 text-white px-2 py-1.5 rounded-lg border border-slate-700 mono font-bold text-center">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-300 font-bold block">Fondo Y (m):</label>
+                                <input type="number" id="smart-paste-height-m" value="9.0" step="0.5" data-input="syncSmartPasteAspect" data-arg="height" class="w-full bg-slate-950 text-white px-2 py-1.5 rounded-lg border border-slate-700 mono font-bold text-center">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] text-slate-300 font-bold block">Altura Losa / Muros Z (m):</label>
+                            <input type="number" id="smart-paste-wall-h" value="2.80" step="0.1" class="w-full bg-slate-950 text-white px-2.5 py-1.5 rounded-lg border border-slate-700 mono font-bold">
+                        </div>
+
+                        <div class="space-y-1 pt-1">
+                            <label class="flex items-start gap-1.5 text-[10px] text-emerald-300 cursor-pointer font-bold">
+                                <input type="checkbox" id="smart-paste-chk-clear" checked class="rounded bg-slate-950 border-slate-600 text-emerald-500 mt-0.5">
+                                <span>Cargar plano limpio para colocar símbolos paso a paso (sin puntos viejos)</span>
+                            </label>
+                            <label class="flex items-start gap-1.5 text-[10px] text-slate-400 cursor-pointer">
+                                <input type="checkbox" id="smart-paste-chk-auto" class="rounded bg-slate-950 border-slate-600 text-indigo-600 mt-0.5">
+                                <span>Auto-generar plantilla demo de referencia</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button data-action="applySmartPasteAsFloorPlan" class="w-full mt-2 py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs shadow-lg shadow-emerald-600/30 transition flex items-center justify-center gap-1.5">
+                        <span>📐 Usar como Plano Limpio (Paso 1 → 2)</span>
+                    </button>
+                    <button data-action="applySmartPasteAsFloorPlanWithGemini" class="w-full py-1.5 px-3 rounded-xl bg-purple-600/25 hover:bg-purple-600/40 text-purple-200 font-bold text-xs transition border border-purple-500/40">
+                        🤖 Asistencia IA (Leer Cotas / Auto-sugerir)
+                    </button>
+                </div>
+
+
+
+                <!-- Opción 3: Calco Rápido en 2D sin Medidas -->
+                <div class="bg-gradient-to-b from-slate-900 to-cyan-950/40 border-2 border-cyan-500/60 rounded-2xl p-3.5 flex flex-col justify-between shadow-xl space-y-3">
+                    <div class="space-y-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">🖼️</span>
+                            <div>
+                                <h3 class="font-black text-white text-xs uppercase tracking-tight">3. Calco Rápido 2D</h3>
+                                <p class="text-[10px] text-cyan-300">Proyección instantánea de fondo</p>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-300 leading-relaxed pt-1">
+                            Coloca la imagen de inmediato en el fondo del lienzo 2D al 75% de opacidad sin alterar las cotas actuales, ideal para dibujar ductos o cajas libremente sobre un croquis rápido.
+                        </p>
+                        <div class="p-2 rounded-xl bg-slate-950/80 border border-slate-800 text-[10px] text-slate-400">
+                            💡 Podrás ajustar la opacidad del calco en cualquier momento desde la barra superior.
+                        </div>
+                    </div>
+
+                    <button data-action="applySmartPasteAsDirectUnderlay" class="w-full mt-2 py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white font-black text-xs shadow-lg shadow-cyan-600/30 transition">
+                        🎯 Proyectar como Calco Inmediato
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Pie del Modal -->
+            <div class="flex justify-between items-center pt-2 border-t border-slate-800 text-[11px] text-slate-400">
+                <span>Presiona <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200 mono">Esc</kbd> para cerrar</span>
+                <button data-action="closeSmartPasteModal" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition">
+                    Cerrar
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ==================================================================================== -->
+    <!-- MODAL PARA CREAR NUEVO MATERIAL / SIMBOLOGÍA PERSONALIZADA                           -->
+    <!-- ==================================================================================== -->
+    <div id="custom-mat-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#1e293b] border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-2.5">
+                <h3 class="text-sm font-black text-white">📦 Agregar Nuevo Material / Símbolo al Catálogo</h3>
+                <button data-action="closeCustomMaterialModal" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="text-[10px] text-slate-300 font-bold block mb-1">Nombre del Equipo / Símbolo</label>
+                    <input type="text" id="new-mat-name" placeholder="Ej. Reflector Exterior WP / Bomba Cisterna" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-[10px] text-slate-300 font-bold block mb-1">Tipo de Símbolo</label>
+                        <select id="new-mat-icon" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
+                            <option value="lamp">💡 Luminaria / Plafón</option>
+                            <option value="fan">🌀 Ventilador de Techo (F)</option>
+                            <option value="outlet120">🔌 Tomacorriente Doble 120V</option>
+                            <option value="gfci">🛡️ Toma GFCI (Baño/Cocina/WP)</option>
+                            <option value="outlet240">⚡ Toma Fuerza 240V (Range/Dryer)</option>
+                            <option value="motor">⚙️ Motor / Bomba</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-300 font-bold block mb-1">Potencia (Watts)</label>
+                        <input type="number" id="new-mat-watts" value="1500" step="50" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white mono">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-[10px] text-slate-300 font-bold block mb-1">Tensión (V)</label>
+                        <select id="new-mat-volts" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
+                            <option value="120" selected>120V (1Ø)</option>
+                            <option value="240">240V (2Ø)</option>
+                            <option value="208">208V (3Ø)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-300 font-bold block mb-1">Fases</label>
+                        <select id="new-mat-phases" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
+                            <option value="1" selected>1 Fase</option>
+                            <option value="2">2 Fases</option>
+                            <option value="3">3 Fases</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-700">
+                <button data-action="closeCustomMaterialModal" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Cancelar</button>
+                <button data-action="saveCustomMaterial" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">Guardar Material</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================================== -->
+    <!-- MODAL DEDICADO: UBICACIÓN DE LAS 9 CAJAS DE REGISTRO (4x4") Y NUDOS INTERNOS         -->
+    <!-- REPLICANDO EXACTAMENTE LA INTERFAZ DE AUTOMATION STUDIO Y GEMINI DEL USUARIO         -->
+    <!-- ==================================================================================== -->
+    <div id="junction-boxes-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-[#0f172a] border-2 border-fuchsia-500/60 rounded-3xl max-w-5xl w-full p-5 sm:p-6 shadow-2xl space-y-5 max-h-[94vh] overflow-y-auto custom-scroll text-slate-200">
+            
+            <!-- Cabecera del Modal -->
+            <div class="flex justify-between items-start border-b border-slate-700/80 pb-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl text-fuchsia-400">🔗</span>
+                        <h2 id="cr-modal-main-heading" class="text-base sm:text-lg font-black text-white">
+                            Inspección de Cajas de Registro, Agujeros de Tubería, Conductores #10/#12/#14 y Capuchones
+                        </h2>
+                    </div>
+                    <p class="text-xs text-slate-300 mt-1">
+                        Selecciona una <b>Caja de Registro</b> y haz clic en cualquier <b>agujero / tubería</b> para ver la cantidad exacta de cables que entran o salen, y qué <b>capuchón 3M Scotchlok</b> lleva cada nudo.
+                    </p>
+                </div>
+                <button data-action="closeJunctionBoxModal" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold text-lg transition border border-slate-700">
+                    &times;
+                </button>
+            </div>
+
+            <!-- Tira Horizontal Dinámica de Pestañas de Cajas -->
+            <div id="cr-tabs-strip" class="flex items-center gap-2 overflow-x-auto pb-1.5 custom-scroll text-xs">
+                <button data-action="selectJunctionBoxTab" data-arg="CR-1" id="cr-tab-CR-1" class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 shrink-0 font-bold transition text-center leading-tight">
+                    CR-1<br><span class="text-[10px] font-normal text-slate-400">Dormitorio 1</span>
+                </button>
+                <button data-action="selectJunctionBoxTab" data-arg="CR-2" id="cr-tab-CR-2" class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 shrink-0 font-bold transition text-center leading-tight">
+                    CR-2<br><span class="text-[10px] font-normal text-slate-400">Baño 1</span>
+                </button>
+                <button data-action="selectJunctionBoxTab" data-arg="CR-3" id="cr-tab-CR-3" class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 shrink-0 font-bold transition text-center leading-tight">
+                    CR-3<br><span class="text-[10px] font-normal text-slate-400">Dormitorio 2</span>
+                </button>
+                <button data-action="selectJunctionBoxTab" data-arg="CR-4" id="cr-tab-CR-4" class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 shrink-0 font-bold transition text-center leading-tight">
+                    CR-4<br><span class="text-[10px] font-normal text-slate-400">Baño 2</span>
+                </button>
+                <button data-action="selectJunctionBoxTab" data-arg="CR-5" id="cr-tab-CR-5" class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 shrink-0 font-bold transition text-center leading-tight">
+                    CR-5<br><span class="text-[10px] font-normal text-slate-400">Dorm. Principal</span>
+                </button>
+                <button data-action="selectJunctionBoxTab" data-arg="CR-6" id="cr-tab-CR-6" class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 shrink-0 font-bold transition text-center leading-tight">
+                    CR-6<br><span class="text-[10px] font-normal text-slate-400">Pasillo (3-Way)</span>
+                </button>
+                <button data-action="selectJunctionBoxTab" data-arg="CR-7" id="cr-tab-CR-7" class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 shrink-0 font-bold transition text-center leading-tight">
+                    CR-7<br><span class="text-[10px] font-normal text-slate-400">Lavandería</span>
+                </button>
+                <button data-action="selectJunctionBoxTab" data-arg="CR-8" id="cr-tab-CR-8" class="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 shrink-0 font-bold transition text-center leading-tight">
+                    CR-8<br><span class="text-[10px] font-normal text-slate-400">Cocina</span>
+                </button>
+                <button data-action="selectJunctionBoxTab" data-arg="CR-9" id="cr-tab-CR-9" class="px-3.5 py-2 rounded-xl border border-fuchsia-400 bg-fuchsia-600 text-white shadow-lg shadow-fuchsia-600/40 shrink-0 font-bold transition text-center leading-tight">
+                    CR-9<br><span class="text-[10px] font-normal text-fuchsia-100">Sala / Comed...</span>
+                </button>
+            </div>
+
+            <!-- Cuerpo Principal: Columna Izquierda (Diagrama Vectorial Octogonal) y Columna Derecha (Tarjetas de Nudos) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                
+                <!-- Columna Izquierda: Gráfico Vectorial de la Caja Octogonal y Tecnoductos -->
+                <div class="lg:col-span-6 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                        <h3 id="cr-modal-box-title" class="text-sm font-black text-fuchsia-400 uppercase tracking-tight">
+                            CR-9 • CAJA OCTOGONAL 4×4" EN SALA / COMEDOR (3-WAY)
+                        </h3>
+                        <span id="cr-modal-box-badge" class="px-2.5 py-1 rounded-full border border-amber-500/50 bg-amber-500/10 text-amber-300 text-[10px] font-bold self-start sm:self-auto">
+                            Conmutada 3-Way • 4 Tecnoductos
+                        </span>
+                    </div>
+
+                    <!-- Barra de Modos de Vista de Caja: Realista (Capuchones), Neón y NEC 314.16 -->
+                    <div class="flex items-center justify-between bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 text-[11px]">
+                        <div class="flex items-center gap-1">
+                            <button data-action="setJunctionBoxViewMode" data-arg="realistic" id="btn-cr-view-realistic" class="px-2.5 py-1 rounded-lg font-bold bg-fuchsia-600 text-white transition shadow">
+                                🎨 Vista Realista (Capuchones)
+                            </button>
+                            <button data-action="setJunctionBoxViewMode" data-arg="neon" id="btn-cr-view-neon" class="px-2.5 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition">
+                                💡 Neón Esquemático
+                            </button>
+                            <button data-action="setJunctionBoxViewMode" data-arg="nec" id="btn-cr-view-nec" class="px-2.5 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition">
+                                📏 Llenado NEC 314.16
+                            </button>
+                        </div>
+                        <label class="flex items-center gap-1.5 cursor-pointer text-slate-300 text-[10px]">
+                            <input type="checkbox" id="chk-cr-animate-current" checked data-change="toggleSpliceAnimation" class="accent-fuchsia-500 rounded">
+                            <span>⚡ Flujo Vivo</span>
+                        </label>
+                    </div>
+
+                    <!-- Contenedor del Dibujo Vectorial SVG de la Caja 4x4" -->
+                    <div class="bg-[#0c1322] border border-slate-800 rounded-2xl p-3 flex flex-col items-center justify-center relative shadow-inner min-h-[380px]">
+                        <svg id="cr-octagonal-box-svg" viewBox="0 0 460 400" class="w-full max-w-[440px] h-[370px]" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Contenido SVG dinámico inyectado por JS -->
+                        </svg>
+
+                        <!-- Panel de Detalle del Llenado de Caja NEC 314.16 (Visible en modo NEC) -->
+                        <div id="cr-nec-box-panel" class="hidden w-full bg-slate-950/90 border border-amber-500/40 rounded-xl p-3 text-xs space-y-2 mt-2">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-amber-400 uppercase text-[11px]">Cálculo de Volumen NEC 314.16(A) & (B)</span>
+                                <span id="cr-nec-compliance-badge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-[10px]">✔ Conforme NEC</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center text-[10px]">
+                                <div class="bg-slate-900 p-2 rounded border border-slate-800">
+                                    <div id="cr-nec-box-type-lbl" class="text-slate-400">Capacidad Caja</div>
+                                    <div id="cr-nec-cap-vol" class="font-bold text-white text-xs mono">15.5 in³</div>
+                                </div>
+                                <div class="bg-slate-900 p-2 rounded border border-slate-800">
+                                    <div class="text-slate-400">Volumen Ocupado</div>
+                                    <div id="cr-nec-used-vol" class="font-bold text-amber-300 text-xs mono">12.0 in³</div>
+                                </div>
+                                <div class="bg-slate-900 p-2 rounded border border-slate-800">
+                                    <div class="text-slate-400">Porcentaje Llenado</div>
+                                    <div id="cr-nec-fill-pct" class="font-bold text-emerald-400 text-xs mono">77.4%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Selector Interactivo de Agujeros / Tuberías de la Caja + Listado de Cables -->
+                    <div class="bg-slate-900/95 border border-cyan-500/40 rounded-2xl p-3.5 space-y-2.5 shadow-lg">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-black uppercase tracking-wider text-cyan-300">
+                                🕳️ Agujeros (Troqueles) y Tuberías de esta Caja — Clic para listar cables:
+                            </span>
+                            <span id="cr-holes-count-badge" class="text-[10px] mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 font-bold">4 Tuberías</span>
+                        </div>
+                        <div id="cr-holes-selector" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+                        <div id="cr-selected-hole-wires" class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 space-y-1.5 text-[11px]"></div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                        <span>💡 Haz clic en un tubo naranja del dibujo o en un agujero arriba para ver sus cables</span>
+                        <span class="mono text-sky-400">Norma NEC 314.16</span>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Tarjeta de Ubicación + Lista de Nudos y Empalmes -->
+                <div class="lg:col-span-6 space-y-3.5 text-xs">
+                    
+                    <!-- Tarjeta Púrpura de Ubicación y Función -->
+                    <div class="bg-gradient-to-br from-[#2e1065]/70 to-[#1e1b4b]/60 border border-fuchsia-500/50 rounded-2xl p-4 shadow-lg space-y-1">
+                        <div class="text-[11px] font-black text-fuchsia-300 flex items-center gap-1.5">
+                            <span>📍</span> Ubicación y Función en Plano:
+                        </div>
+                        <p id="cr-modal-location-desc" class="text-[11px] text-slate-200 leading-relaxed">
+                            Caja octogonal 4×4" principal de Sala y Comedor. Recibe alimentación desde la Caja Térmica GE, envía línea a Cocina (CR-8) y coordina los 2 switches Three-Way de acceso y comedor.
+                        </p>
+                    </div>
+
+                    <!-- Encabezado de la Sección de Nudos -->
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-xs font-black uppercase tracking-wider text-slate-300">
+                            DETALLE DE NUDOS Y EMPALMES EN ESTA CAJA 4×4":
+                        </span>
+                        <span id="cr-modal-splices-count" class="text-[10px] mono px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-bold">
+                            4 Empalmes
+                        </span>
+                    </div>
+
+                    <!-- Lista Dinámica de Tarjetas de Nudos -->
+                    <div id="cr-modal-splices-list" class="space-y-2.5 max-h-[340px] overflow-y-auto custom-scroll pr-1">
+                        <!-- Tarjetas inyectadas por JS -->
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- ============================================================================ -->
+    <!-- MODAL: GESTOR DE PLANOS Y PROYECTOS TRABAJADOS (HISTORIAL & NUEVOS PLANOS) -->
+    <!-- ============================================================================ -->
+    <div id="modal-projects-manager" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5 hidden">
+        <div class="bg-[#0f172a] border border-blue-500/40 rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            
+            <!-- Encabezado del Modal -->
+            <div class="px-5 py-4 bg-gradient-to-r from-slate-900 via-indigo-950/80 to-slate-900 border-b border-slate-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white text-xl shadow-lg shadow-blue-500/30">
+                        📁
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-base sm:text-lg font-black text-white tracking-tight uppercase">
+                                Gestor de Planos y Proyectos Trabajados
+                            </h2>
+                            <span id="pm-total-badge" class="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/40 text-[10px] font-bold">
+                                10 Proyectos
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-0.5">
+                            Historial completo de planos y proyectos guardados con nombres lógicos. Puedes abrir, renombrar, duplicar o crear nuevos planos.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button data-action="toggleNewProjectForm" data-arg="true" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black flex items-center gap-1.5 shadow-lg shadow-emerald-600/30 border border-emerald-400/40 transition">
+                        <span>➕</span>
+                        <span>Nuevo Plano</span>
+                    </button>
+                    <button data-action="closeProjectsManagerModal" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold text-sm border border-slate-700 transition">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- Formulario Desplegable para Agregar Nuevo Plano -->
+            <div id="pm-new-project-card" class="hidden p-4 bg-slate-900/90 border-b border-indigo-500/30 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-black uppercase text-emerald-400 flex items-center gap-1.5">
+                        <span>✨</span> Crear / Registrar Nuevo Plano Eléctrico
+                    </h3>
+                    <button data-action="toggleNewProjectForm" data-arg="false" class="text-slate-400 hover:text-white text-xs">Cancelar ✕</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
+                    <div class="md:col-span-5 space-y-1">
+                        <label class="font-bold text-slate-300">Nombre Lógico del Plano / Proyecto:</label>
+                        <input type="text" id="pm-new-name" placeholder="Ej: Residencia 2 Niveles - San Salvador" class="w-full bg-slate-950 text-white px-3 py-1.5 rounded-xl border border-slate-700 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div class="md:col-span-3 space-y-1">
+                        <label class="font-bold text-slate-300">Dimensiones (Ancho × Largo m):</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="pm-new-w" value="16.0" step="0.5" class="w-1/2 bg-slate-950 text-white px-2 py-1.5 rounded-xl border border-slate-700 text-center">
+                            <span class="text-slate-400">×</span>
+                            <input type="number" id="pm-new-h" value="9.0" step="0.5" class="w-1/2 bg-slate-950 text-white px-2 py-1.5 rounded-xl border border-slate-700 text-center">
+                        </div>
+                    </div>
+                    <div class="md:col-span-4 space-y-1">
+                        <label class="font-bold text-slate-300">Imagen de Fondo (Croquis/Plano):</label>
+                        <input type="file" id="pm-new-img-file" accept="image/*" class="w-full bg-slate-950 text-slate-300 text-[11px] file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-blue-600 file:text-white file:font-bold cursor-pointer">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button data-action="saveNewWorkedProject" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow">
+                        💾 Guardar y Abrir Plano
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra de Filtros y Búsqueda -->
+            <div class="px-5 py-2.5 bg-slate-950/70 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-1.5" id="pm-category-filters">
+                    <button data-action="filterProjectsByCategory" data-arg="all" id="pm-cat-all" class="px-2.5 py-1 rounded-lg font-bold bg-blue-600 text-white transition shadow">
+                        Todos (10)
+                    </button>
+                    <button data-action="filterProjectsByCategory" data-arg="architectural" id="pm-cat-architectural" class="px-2.5 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition">
+                        📐 Planos Arquitectónicos & BIM
+                    </button>
+                    <button data-action="filterProjectsByCategory" data-arg="details" id="pm-cat-details" class="px-2.5 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition">
+                        🔗 Cajas 4×4" & Nudos
+                    </button>
+                    <button data-action="filterProjectsByCategory" data-arg="diagrams" id="pm-cat-diagrams" class="px-2.5 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition">
+                        ⚡ Unifilar & Balanceo
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <span class="text-slate-400">🔍</span>
+                    <input type="text" id="pm-search-input" data-input="filterProjectsBySearch" placeholder="Buscar por nombre o descripción..." class="bg-slate-900 text-white px-2.5 py-1 rounded-lg border border-slate-700 text-xs focus:outline-none focus:border-blue-500 w-48 sm:w-60">
+                </div>
+            </div>
+
+            <!-- Lista / Grid de Tarjetas de Proyectos -->
+            <div class="p-5 overflow-y-auto custom-scroll flex-1 space-y-3 bg-[#0a0f1d]" id="pm-projects-list-container">
+                <!-- Tarjetas inyectadas dinámicamente por renderProjectsManagerUI() -->
+            </div>
+
+            <!-- Pie del Modal con Resumen de Respaldo -->
+            <div class="px-5 py-3 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                <div class="flex items-center gap-2">
+                    <span class="text-emerald-400">✔</span>
+                    <span>Proyectos guardados y sincronizados en almacenamiento local (Local Storage)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button data-action="exportProjectsBackupJSON" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-slate-700 transition" title="Exportar copia de seguridad en archivo .json">
+                        💾 Exportar Respaldo JSON
+                    </button>
+                    <button data-action="restoreDefaultProjects" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold border border-slate-700 transition" title="Restablecer proyectos iniciales de la sesión">
+                        ↺ Restaurar Originales
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- ==================================================================================== -->
+    <!-- MODAL DE CONFIGURACIÓN Y PRUEBA DE GOOGLE AI STUDIO GEMINI API (CON AUTO-FALLBACK)  -->
+    <!-- ==================================================================================== -->
+    <div id="modal-gemini-settings" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-[#0f172a] border-2 border-purple-500/60 rounded-3xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto custom-scroll text-slate-200">
+            <div class="flex justify-between items-start border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-white text-2xl shadow-lg shadow-purple-600/40">
+                        ⚡
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 font-bold">Google AI Studio</span>
+                            <span class="text-[10px] font-mono text-emerald-400 font-bold flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Auto-Fallback Activo
+                            </span>
+                        </div>
+                        <h2 class="text-base sm:text-lg font-black text-white mt-0.5">
+                            Configuración de Gemini API & Motor de Cascada
+                        </h2>
+                    </div>
+                </div>
+                <button data-action="closeGeminiSettingsModal" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-lg font-bold border border-slate-700 transition">
+                    &times;
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <!-- Input de API Key -->
+                <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800 space-y-2">
+                    <label class="text-xs font-bold text-slate-200 flex items-center justify-between">
+                        <span>Clave de API de Google AI Studio:</span>
+                        <span class="text-[10px] text-purple-400 font-mono">Almacenada localmente (Privada)</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="password" id="input-gemini-api-key" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-purple-500" placeholder="Pega tu API Key de Google AI Studio (AIzaSy...)">
+                        <button data-action="toggleGeminiKeyVisibility" id="btn-toggle-key-vis" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold transition">
+                            👁️
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        Esta clave potencia el reconocimiento inteligente de muros, puertas, cajas octogonales, apagadores S/S2/S3 y tomacorrientes de tus planos.
+                    </p>
+                </div>
+
+                <!-- Cascada de Modelos con Auto-Fallback -->
+                <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-white uppercase text-[11px] tracking-wide flex items-center gap-1.5">
+                            <span>🔄</span> Cascada de Respaldo Automático (Si un modelo no responde o está saturado):
+                        </span>
+                    </div>
+
+                    <div class="space-y-1.5 font-mono text-[11px]">
+                        <div class="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-emerald-500/30 text-emerald-300">
+                            <span>1️⃣ <b>gemini-3.8-flash</b> (Principal - Visión y Razonamiento Veloz)</span>
+                            <span id="cascade-status-1" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-500/40">Activo</span>
+                        </div>
+                        <div class="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300">
+                            <span>2️⃣ <b>gemini-flash-latest</b> (Respaldo Continuo Última Versión)</span>
+                            <span id="cascade-status-2" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Respaldo 1</span>
+                        </div>
+                        <div class="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300">
+                            <span>3️⃣ <b>gemini-3.1-pro-preview</b> (Respaldo Alta Capacidad)</span>
+                            <span id="cascade-status-3" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Respaldo 2</span>
+                        </div>
+                        <div class="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300">
+                            <span>4️⃣ <b>gemini-3.1-flash-lite</b> (Respaldo Ultra-Rápido / Rendimiento)</span>
+                            <span id="cascade-status-4" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Respaldo 3</span>
+                        </div>
+                        <div class="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-400">
+                            <span>5️⃣ <b>Escáner Heurístico Local</b> (Offline / Modo Emergencia sin Internet)</span>
+                            <span id="cascade-status-5" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Local</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resultado de Prueba Live -->
+                <div id="gemini-test-result-box" class="hidden p-3 rounded-xl border text-xs">
+                    <div id="gemini-test-result-text" class="font-bold"></div>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button data-action="testGeminiApiConnection" id="btn-test-gemini-connection" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold transition flex items-center justify-center gap-1.5">
+                        <span>🧪</span> <span>Probar Conexión y Cascada</span>
+                    </button>
+                    <button data-action="saveGeminiSettingsFromModal" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black transition shadow-lg shadow-purple-600/30 flex items-center justify-center gap-1.5">
+                        <span>💾</span> <span>Guardar Configuración</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================================================================================== -->
+    <!-- MODAL PERSISTENTE DE PROGRESO EN VIVO DE GEMINI VISION AI (#modal-gemini-progress)   -->
+    <!-- ==================================================================================== -->
+    <div id="modal-gemini-progress" class="fixed inset-0 z-[70] hidden bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-[#0f172a] border-2 border-purple-500/80 rounded-3xl max-w-xl w-full p-6 shadow-2xl shadow-purple-900/50 space-y-4 text-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 flex items-center justify-center text-2xl shadow-lg shadow-purple-600/40 animate-pulse">
+                        🧠
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 font-bold">Google AI Studio Vision</span>
+                            <span id="gemini-progress-model" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 font-bold">gemini-3.1-flash-lite-preview</span>
+                        </div>
+                        <h3 id="gemini-progress-title" class="text-sm sm:text-base font-black text-white mt-1">
+                            Diseñando Instalación Eléctrica Virtual Lógica...
+                        </h3>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div id="gemini-progress-timer" class="text-lg font-black font-mono text-purple-300">0.0s</div>
+                    <div class="text-[9px] text-slate-400 uppercase font-bold">Tiempo Activo</div>
+                </div>
+            </div>
+
+            <!-- Vista previa del plano que se está procesando + Estado actual -->
+            <div class="flex items-center gap-3.5 bg-slate-900/90 p-3 rounded-2xl border border-slate-800">
+                <img id="gemini-progress-thumb" src="" alt="Plano en análisis" class="w-20 h-16 object-contain rounded-xl bg-slate-950 border border-slate-700 shrink-0">
+                <div class="flex-1 min-w-0 space-y-1.5">
+                    <div class="flex items-center justify-between text-xs">
+                        <span id="gemini-progress-status" class="font-bold text-purple-200 truncate">Detectando simbología eléctrica y muros...</span>
+                        <span id="gemini-progress-pct" class="font-mono font-black text-emerald-400 ml-2">35%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                        <div id="gemini-progress-bar" class="h-full bg-gradient-to-r from-purple-500 via-indigo-500 to-emerald-400 transition-all duration-300" style="width: 35%"></div>
+                    </div>
+                    <div class="text-[10px] text-slate-400">
+                        Auto-Fallback activo: si un modelo tarda o está saturado, salta automáticamente al siguiente disponible.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bitácora de Ingeniería en 4 Pasos -->
+            <div class="space-y-2">
+                <div id="gemini-step-row-1" class="flex items-center gap-2.5 p-2 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+                    <span id="gemini-step-icon-1">✅</span>
+                    <span>1. Calibración de imagen de plano, proporción y cotas reales (Metros)</span>
+                </div>
+                <div id="gemini-step-row-2" class="flex items-center gap-2.5 p-2 rounded-xl bg-purple-950/60 border border-purple-400/60 text-white text-xs font-black shadow">
+                    <span id="gemini-step-icon-2"><span class="inline-block animate-spin">⚙️</span></span>
+                    <span>2. Reconocimiento IA de Muros, Luminarias, Apagadores ($a/$c/$) y Tomas</span>
+                </div>
+                <div id="gemini-step-row-3" class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-900/60 border border-slate-800 text-slate-400 text-xs">
+                    <span id="gemini-step-icon-3">⏳</span>
+                    <span>3. Trazado de Árbol Lógico MST de Cajas Octogonales (J-1..J-N) y Ductos Curvos</span>
+                </div>
+                <div id="gemini-step-row-4" class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-900/60 border border-slate-800 text-slate-400 text-xs">
+                    <span id="gemini-step-icon-4">⏳</span>
+                    <span>4. Cálculo de Circuitos NEC 310.16, Cajas 4×4" (Nudos), Unifilar y Materiales</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toda la lógica arranca desde src/main.ts (Vite + TypeScript) -->
+</body>
+</html>

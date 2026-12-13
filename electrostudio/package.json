@@ -1,0 +1,33 @@
+{
+  "name": "electrostudio-cad",
+  "private": true,
+  "version": "3.3.0",
+  "description": "ElectroStudio CAD: diseño de instalaciones eléctricas NEC, balanceo de cargas y presupuestos (El Salvador)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:web": "tsc --noEmit && vite build --mode web",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "publicar": "npm run build && node scripts/publicar.mjs"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.2.5",
+    "@fontsource/jetbrains-mono": "5.2.5",
+    "three": "0.128.0",
+    "zod": "3.24.2"
+  },
+  "devDependencies": {
+    "autoprefixer": "10.4.21",
+    "happy-dom": "20.14.6",
+    "postcss": "8.5.3",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.8.3",
+    "vite": "6.3.5",
+    "vite-plugin-singlefile": "2.2.0",
+    "vitest": "3.1.4"
+  }
+}

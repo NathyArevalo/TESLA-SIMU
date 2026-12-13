@@ -1,0 +1,29 @@
+# Dependencias
+node_modules/
+vendor/
+
+# Compilados y caché
+dist/
+build/
+ElectroStudio.html
+.phpunit.result.cache
+.phpunit.cache/
+*.log
+
+# Variables de entorno y secretos
+.env
+.env.local
+.env.backup
+.env.production
+.env.*.local
+*.key
+
+# Archivos del sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+.claude/

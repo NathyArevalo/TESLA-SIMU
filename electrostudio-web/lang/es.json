@@ -1,0 +1,10 @@
+{
+    "Reset Password Notification": "Cambiar tu contraseña de ElectroStudio",
+    "You are receiving this email because we received a password reset request for your account.": "Recibimos un pedido para cambiar la contraseña de tu cuenta.",
+    "Reset Password": "Cambiar contraseña",
+    "This password reset link will expire in :count minutes.": "Este enlace vence en :count minutos.",
+    "If you did not request a password reset, no further action is required.": "Si no lo pediste tú, no tienes que hacer nada.",
+    "Hello!": "¡Hola!",
+    "Regards,": "Saludos,",
+    "Whoops!": "¡Ups!"
+}

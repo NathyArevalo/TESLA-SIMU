@@ -1,0 +1,7 @@
+/* Estilos propios (deben ir primero: CSS exige que @import preceda a las demás reglas) */
+@import './legacy.css';
+
+/* Tailwind compilado en build: ya no depende del CDN ni de internet */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
